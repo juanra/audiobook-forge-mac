@@ -7,6 +7,7 @@ Open them with ⌘, and type in **Search** to find one.
 | Appearance | System | Light, dark, or like the system |
 | Language | System | The language of the app. It does not change what is written in your books. |
 | Notify me when it finishes | On | When processing or listening ends while you are in another app. macOS has to allow it. |
+| Check for updates automatically | Asked the second time you open the app | Looks for a new version once a day. **Check Now** looks at once. |
 
 ## Files
 

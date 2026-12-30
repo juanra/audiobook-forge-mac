@@ -11,4 +11,5 @@ First release.
 - Takes chapters from tags, file names, playlists, cue sheets, text files and EPUBs.
 - Names files from templates.
 - Library folder, organizing a library, even volume and optional notifications.
+- Updates itself, if you let it.
 - Nine languages.

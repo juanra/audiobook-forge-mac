@@ -11,12 +11,18 @@ It is built for Apple silicon and Intel, but has not been tested on an Intel Mac
 brew install --cask juanra/tap/audiobook-forge
 ```
 
-To update it:
+Homebrew leaves the updates to the app. To update it with Homebrew instead:
 
 ```bash
 brew update
-brew upgrade --cask audiobook-forge
+brew upgrade --cask --greedy audiobook-forge
 ```
+
+## Updates
+
+The app updates itself. The second time you open it, it asks whether to look for new versions by itself, once a day. You can change that in Settings > General, or choose **Audiobook Forge > Check for Updates…** at any time. Nothing is installed without asking, unless you tell it to.
+
+**Help > What’s New** says what changed in the version you have.
 
 ## By hand
 
@@ -24,7 +30,7 @@ brew upgrade --cask audiobook-forge
 2. Unzip it and move **Audiobook Forge** to Applications.
 3. Open it. macOS says that it was downloaded from the internet and that Apple found no malicious software. Click **Open**.
 
-To update it, quit the app and replace it with the new one. Your list and settings are kept. The app does not look for updates by itself.
+To update it, quit the app and replace it with the new one. Your list and settings are kept.
 
 ## Removing it
 

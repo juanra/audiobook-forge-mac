@@ -64,8 +64,11 @@ in the wiki itself are lost. A change that a user can see updates it in the same
 For the maintainer. It uses the Apple Developer account signed in to Xcode.
 
 1. Raise `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`, run `xcodegen`, and add
-   the version to `CHANGELOG.md`.
-2. `scripts/release.sh <new folder>` leaves a signed and notarized zip.
-3. `gh release create v<version> <zip>`.
+   the version to `CHANGELOG.md`: What's New and the update window show that text.
+2. `scripts/release.sh <new folder>` leaves a signed and notarized zip and the `appcast.xml` that
+   leads to it. macOS asks for the password of the keychain, to sign the feed.
+3. `gh release create v<version> <zip> <appcast.xml>`. Always with both, and never as a prerelease:
+   the copies that are out read the `appcast.xml` of the latest release, and without it none finds
+   an update.
 4. Put the version and the SHA-256 that the script printed in `Casks/audiobook-forge.rb` of
    [homebrew-tap](https://github.com/juanra/homebrew-tap).

@@ -4,10 +4,17 @@ import SwiftUI
 /// Everything that can be done by dragging or clicking is also here.
 struct AppCommands: Commands {
     @Bindable var state: AppState
+    @Environment(\.openWindow) private var openWindow
 
     private var queue: BookQueue { state.queue }
 
     var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            Button("Check for Updates…", systemImage: "arrow.down.circle") {
+                state.updates.check()
+            }
+            .disabled(!state.updates.canCheck)
+        }
         CommandGroup(replacing: .newItem) {
             Button("Add Folders…", systemImage: "plus") { state.isAdding = true }
                 .keyboardShortcut("o")
@@ -87,6 +94,7 @@ struct AppCommands: Commands {
         }
         CommandGroup(replacing: .help) {
             Link(destination: Links.guide) { Label("User Guide", systemImage: "book") }
+            Button("What’s New", systemImage: "list.star") { openWindow(id: WhatsNewView.id) }
             Link(destination: Links.issues) {
                 Label("Report a Problem", systemImage: "exclamationmark.bubble")
             }
@@ -98,8 +106,9 @@ struct AppCommands: Commands {
     }
 }
 
-private enum Links {
+enum Links {
     static let guide = URL(string: "https://github.com/juanra/audiobook-forge-mac/wiki")!
     static let issues = URL(string: "https://github.com/juanra/audiobook-forge-mac/issues")!
+    static let releases = URL(string: "https://github.com/juanra/audiobook-forge-mac/releases")!
     static let support = URL(string: "https://github.com/sponsors/juanra")!
 }

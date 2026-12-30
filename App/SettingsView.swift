@@ -38,7 +38,7 @@ enum SettingsPane: String, CaseIterable {
 
 /// Every setting, to find it by the words in it.
 enum Setting: CaseIterable {
-    case appearance, language, notifications
+    case appearance, language, notifications, updates
     case originals, placement, folder, subfolders, existingFile, fileName, templates
     case format, library
     case quality, volume, booksAtOnce, filesAtOnce
@@ -48,7 +48,7 @@ enum Setting: CaseIterable {
 
     var pane: SettingsPane {
         switch self {
-        case .appearance, .language, .notifications: .general
+        case .appearance, .language, .notifications, .updates: .general
         case .originals, .placement, .folder, .subfolders, .existingFile, .fileName, .templates,
             .format, .library:
             .files
@@ -68,6 +68,7 @@ enum Setting: CaseIterable {
         case .appearance: ["Appearance", "Light", "Dark"]
         case .language: ["Language"]
         case .notifications: ["Notify me when it finishes", "Notifications"]
+        case .updates: ["Check for updates automatically", "Version"]
         case .originals: ["When it is already an M4B", "Update the Original", "Save a Copy"]
         case .placement: ["Save in", "Next to the original", "The chosen folder"]
         case .folder: ["Folder"]
@@ -275,12 +276,35 @@ private struct GeneralPane: View {
             .setting(.notifications)
             if state.queue.preferences.notifies { permission }
         }
+        Section { updates }
         .task { await state.notifier.refresh() }
         .onChange(of: state.queue.preferences.notifies) { state.notifier.ask() }
         .onChange(of: language) { LanguageSetting.app.chosen = language }
         .alert("Audiobook Forge could not be relaunched", isPresented: $cannotRelaunch) {
         } message: {
             Text("Quit it and open it again.")
+        }
+    }
+
+    @ViewBuilder private var updates: some View {
+        Toggle(isOn: Bindable(state.updates).isAutomatic) {
+            Text("Check for updates automatically")
+            if let failure = state.updates.failure {
+                Text("Updates do not work in this copy: \(failure)")
+            } else {
+                Text("Asks GitHub once a day.")
+            }
+        }
+        .disabled(state.updates.failure != nil)
+        .setting(.updates)
+        LabeledContent {
+            Button("Check Now") { state.updates.check() }.disabled(!state.updates.canCheck)
+        } label: {
+            if let date = state.updates.lastCheck {
+                Text("Last checked: \(date.formatted(date: .abbreviated, time: .shortened))")
+            } else {
+                Text("Not checked yet")
+            }
         }
     }
 

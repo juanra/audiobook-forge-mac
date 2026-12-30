@@ -87,6 +87,12 @@ What was decided while building the app, and why. The guide for using it is the
   141 were right and 18 needed a small correction. 36 were marked as not sure, mostly credits.
   "Select All" above the names ticks or unticks every one that has a name, also the not sure
   ones, so that names a book already has can be replaced in one go.
+- Updates come from Sparkle, the only dependency, pinned to an exact version. Replacing an app
+  that is running and checking who signed it is not something to write again. Each release on
+  GitHub has its `appcast.xml`, with only that version, and the app reads the one of the latest.
+  That leaves out betas, which would need another feed. Sparkle asks before looking by itself.
+  The notes are `CHANGELOG.md`, which is inside the app for What's New. Checked by updating a
+  sandboxed copy from a local feed.
 - Search Online compares what the book has with what the catalogue has, in the same order for
   the cover, the details and the chapters, and only offers what differs. The ASIN is a detail
   of its own: it used to be written with any other one, without saying so. The sheet takes

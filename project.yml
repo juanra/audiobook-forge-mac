@@ -8,17 +8,24 @@ options:
 packages:
   Forge:
     path: .
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.11.2
 targets:
   AudiobookForge:
     type: application
     platform: macOS
     sources:
       - App
+      # What's New reads it.
+      - path: CHANGELOG.md
+        buildPhase: resources
     dependencies:
       - package: Forge
         product: ForgeEngine
       - package: Forge
         product: ForgeModel
+      - package: Sparkle
     info:
       path: App/Info.plist
       properties:
@@ -29,6 +36,12 @@ targets:
         LSApplicationCategoryType: public.app-category.utilities
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         ITSAppUsesNonExemptEncryption: false
+        # Every copy looks here for ever: each release has to include its appcast.xml.
+        SUFeedURL: https://github.com/juanra/audiobook-forge-mac/releases/latest/download/appcast.xml
+        # The public half: it only checks signatures.
+        SUPublicEDKey: s77onkvO1oriyVxHg6/e6MXtDkwSjQebZHzJsN5eouY= # gitleaks:allow
+        # The sandbox does not let the app replace itself.
+        SUEnableInstallerLauncherService: true
         # Lets folders and finished books be dropped on the Dock icon.
         CFBundleDocumentTypes:
           - CFBundleTypeName: Folder

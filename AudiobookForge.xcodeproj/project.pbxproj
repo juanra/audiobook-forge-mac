@@ -17,8 +17,10 @@
 		39D4B41C6F6A7CFC67E9B3DA /* InspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C91490712C4B33D994C46F4 /* InspectorView.swift */; };
 		3E5486B18869504C5141AEA5 /* JoinView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3DA3B70536E0C7208AB209B /* JoinView.swift */; };
 		3FF54E54AB9CBD0A45D96453 /* OrganizeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC3199AA2F5D5D4103CA5F3D /* OrganizeView.swift */; };
+		49F3AC4DD035EE672DE8D109 /* WhatsNewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8957A202137E80EAA1347E9 /* WhatsNewView.swift */; };
 		58D929F73D6089033FC9EBAB /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0282C07552AC81B8759A03C8 /* SettingsView.swift */; };
 		6579070FED651F545BF51736 /* BookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06B1B343393DDD7C16300B8C /* BookView.swift */; };
+		6A75209ADA2977B2E09B51DE /* Sparkle-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 12154745022932CBEBC91722 /* Sparkle-LICENSE.txt */; };
 		70A7038CE54DFA93E2A5D0B7 /* GroupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B561F2A5F100E60EC77AA028 /* GroupView.swift */; };
 		77D07612EEFD3044FA5D63A9 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 52692A678066D29EBD35AFA8 /* Localizable.xcstrings */; };
 		7E70CF5E381EC2B2B7F2A684 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9453051BA32F6746AFA73CE1 /* MainView.swift */; };
@@ -26,12 +28,15 @@
 		9613218930F2FFCD7CEADE8B /* ChapterChoiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5BB9CD1821BCDA4F1A29CA7 /* ChapterChoiceView.swift */; };
 		9B83D3E8567668B16A30D3D8 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC54F1E0FD2CC8A3F7E500C9 /* LibraryView.swift */; };
 		A1C64F2D1101E6743BB97B34 /* Messages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FC41EB2619F6E8EB5EF7C32 /* Messages.swift */; };
+		ACBF83B7CA599C4937457A16 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = E39270F85C4813EE0A3A6C7B /* Sparkle */; };
 		ADE490CF624E654CDC03DC9B /* AppCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3857C191B5F0A3A4EF82205A /* AppCommands.swift */; };
+		AE440AC5B5D03DFF72688AE9 /* Updates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D9C2ECE0CB68AFF1639B45B /* Updates.swift */; };
 		B074CDBF6CE4289CECA0B34C /* ForgeEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 1970C889A8A8D3509C55E048 /* ForgeEngine */; };
 		B1BEAAC44C69DB094766EF4D /* DockProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 191CD8190B5DECEBC898CCAE /* DockProgress.swift */; };
 		B268739296E59EB7D4EAFCB3 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = E59445EDDA0A0D7098AD837B /* AppIcon.icon */; };
 		B692C3B0125F83509C655258 /* Notifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64054281858E1ED94D360037 /* Notifier.swift */; };
 		BD33BAD727677EA8F92A2935 /* BetterCoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A40647D81AB77166586850B7 /* BetterCoverView.swift */; };
+		D940A793FD7A597BB7BFCE5D /* CHANGELOG.md in Resources */ = {isa = PBXBuildFile; fileRef = 294545309715C44173BF4B9F /* CHANGELOG.md */; };
 		DB4A8287FEBAD610D4E27F70 /* NameTemplates.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8511FC1F32177D1CC9AA31 /* NameTemplates.swift */; };
 		E8FB766DBD0F038313A6547F /* ListeningView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FA520CD9FAF37D40BC1D024 /* ListeningView.swift */; };
 		EB4CEAA3EA709E27E650FC1C /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6550D5C7BBF43BCA84384B33 /* SearchView.swift */; };
@@ -45,12 +50,15 @@
 		0282C07552AC81B8759A03C8 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		06B1B343393DDD7C16300B8C /* BookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookView.swift; sourceTree = "<group>"; };
 		0C91490712C4B33D994C46F4 /* InspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorView.swift; sourceTree = "<group>"; };
+		12154745022932CBEBC91722 /* Sparkle-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Sparkle-LICENSE.txt"; sourceTree = "<group>"; };
 		17441E8D8BC56ACC35212D8E /* AudiobookForgeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookForgeApp.swift; sourceTree = "<group>"; };
 		191CD8190B5DECEBC898CCAE /* DockProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockProgress.swift; sourceTree = "<group>"; };
 		19BC3A4C0E674B5ECBDE5683 /* ChapterTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterTable.swift; sourceTree = "<group>"; };
 		23F5A7B2694DDE0164F85948 /* ChapterSourceMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterSourceMenu.swift; sourceTree = "<group>"; };
+		294545309715C44173BF4B9F /* CHANGELOG.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.md; sourceTree = "<group>"; };
 		2FA520CD9FAF37D40BC1D024 /* ListeningView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListeningView.swift; sourceTree = "<group>"; };
 		3857C191B5F0A3A4EF82205A /* AppCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCommands.swift; sourceTree = "<group>"; };
+		3D9C2ECE0CB68AFF1639B45B /* Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updates.swift; sourceTree = "<group>"; };
 		3E81B8417A2092488E90923B /* BookCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookCommands.swift; sourceTree = "<group>"; };
 		3FC41EB2619F6E8EB5EF7C32 /* Messages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Messages.swift; sourceTree = "<group>"; };
 		4502C2184C53EE990099FC33 /* AudiobookForge.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AudiobookForge.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -74,6 +82,7 @@
 		DB9CB0AF55636A558692C13A /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
 		E59445EDDA0A0D7098AD837B /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		E5BB9CD1821BCDA4F1A29CA7 /* ChapterChoiceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterChoiceView.swift; sourceTree = "<group>"; };
+		E8957A202137E80EAA1347E9 /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
 		F147E9EA901BBDBFA3067EFB /* audiobook-forge-mac */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "audiobook-forge-mac"; path = .; sourceTree = SOURCE_ROOT; };
 		FA8511FC1F32177D1CC9AA31 /* NameTemplates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameTemplates.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -85,6 +94,7 @@
 			files = (
 				B074CDBF6CE4289CECA0B34C /* ForgeEngine in Frameworks */,
 				F266B27CD8F42BD52353A3C1 /* ForgeModel in Frameworks */,
+				ACBF83B7CA599C4937457A16 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -110,6 +120,7 @@
 		81C413E25D461C052FE4153F = {
 			isa = PBXGroup;
 			children = (
+				294545309715C44173BF4B9F /* CHANGELOG.md */,
 				9E1CE5E5AC2994A34B5559D7 /* App */,
 				4E27438181C05EBF5820363F /* Packages */,
 				232A378A04BFC09EBE1E6658 /* Products */,
@@ -150,7 +161,10 @@
 				6550D5C7BBF43BCA84384B33 /* SearchView.swift */,
 				0282C07552AC81B8759A03C8 /* SettingsView.swift */,
 				DB9CB0AF55636A558692C13A /* SidebarView.swift */,
+				12154745022932CBEBC91722 /* Sparkle-LICENSE.txt */,
 				DA1DB20EBEEAB356390AD8BA /* Texts.swift */,
+				3D9C2ECE0CB68AFF1639B45B /* Updates.swift */,
+				E8957A202137E80EAA1347E9 /* WhatsNewView.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -174,6 +188,7 @@
 			packageProductDependencies = (
 				1970C889A8A8D3509C55E048 /* ForgeEngine */,
 				769D96B42379AC58CE1B386B /* ForgeModel */,
+				E39270F85C4813EE0A3A6C7B /* Sparkle */,
 			);
 			productName = AudiobookForge;
 			productReference = 4502C2184C53EE990099FC33 /* AudiobookForge.app */;
@@ -212,6 +227,7 @@
 			mainGroup = 81C413E25D461C052FE4153F;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				77A9D79EC579FCBD2C4A8914 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				18A25D83860A7394A9AE879A /* XCLocalSwiftPackageReference "." */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -231,8 +247,10 @@
 			files = (
 				B268739296E59EB7D4EAFCB3 /* AppIcon.icon in Resources */,
 				EDB933D075A9E5FF21B2FA3D /* Assets.xcassets in Resources */,
+				D940A793FD7A597BB7BFCE5D /* CHANGELOG.md in Resources */,
 				209E468172BF0F44D3F1CBD8 /* InfoPlist.xcstrings in Resources */,
 				77D07612EEFD3044FA5D63A9 /* Localizable.xcstrings in Resources */,
+				6A75209ADA2977B2E09B51DE /* Sparkle-LICENSE.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -269,6 +287,8 @@
 				58D929F73D6089033FC9EBAB /* SettingsView.swift in Sources */,
 				35D0F5DDCDF728981438E135 /* SidebarView.swift in Sources */,
 				1E4863DFC82FC61B172903AC /* Texts.swift in Sources */,
+				AE440AC5B5D03DFF72688AE9 /* Updates.swift in Sources */,
+				49F3AC4DD035EE672DE8D109 /* WhatsNewView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -481,6 +501,17 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		77A9D79EC579FCBD2C4A8914 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = exactVersion;
+				version = 2.11.2;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		1970C889A8A8D3509C55E048 /* ForgeEngine */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -489,6 +520,11 @@
 		769D96B42379AC58CE1B386B /* ForgeModel */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = ForgeModel;
+		};
+		E39270F85C4813EE0A3A6C7B /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 77A9D79EC579FCBD2C4A8914 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

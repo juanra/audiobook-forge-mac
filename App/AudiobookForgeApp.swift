@@ -18,6 +18,12 @@ struct AudiobookForgeApp: App {
             InspectorCommands()
             AppCommands(state: delegate.state)
         }
+        Window("What’s New", id: WhatsNewView.id) { WhatsNewView() }
+            .windowResizability(.contentSize)
+            .restorationBehavior(.disabled)
+            .defaultLaunchBehavior(.suppressed)
+            // It is in the Help menu.
+            .commandsRemoved()
         Settings { SettingsView(state: delegate.state) }
     }
 }
@@ -58,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         state.queue.onBatchStart = { [state] in state.notifier.ask() }
         state.queue.onBatchEnd = { [state] in state.notifier.announce($0) }
         followProgress()
+        state.updates.start()
     }
 
     /// Folders dropped on the Dock icon or opened with the app.
@@ -159,6 +166,7 @@ final class AppState {
     let library: LibraryFolder
     let listener = Listener()
     let notifier: Notifier
+    let updates = Updates()
     var selectedChapters: Set<UUID> = []
     var search: SearchSession?
     var joining: JoinRequest?

@@ -8,6 +8,7 @@ The app has no account, no analytics and no server of its own.
 | Audible's image server | A cover is downloaded | The address of the image |
 | Apple Books | You look for a better cover, or it is set to When Added | Title and author |
 | Libro.fm | The same | The ISBN |
+| GitHub | You check for updates, or once a day if you allowed it | The version of the app |
 | Apple | You press Download for a language | The language of the speech model |
 
 As with any connection, those services see your IP address.
@@ -16,7 +17,7 @@ The audio and your list never leave your Mac, and listening for names happens on
 
 ## Turning it off
 
-In Settings > Search Online, set **Details** to **On Demand** and the three places with covers to **Off**. Nothing is sent then unless you search. The app converts books without a connection.
+In Settings > Search Online, set **Details** to **On Demand** and the three places with covers to **Off**. In Settings > General, turn off **Check for updates automatically**. Nothing is sent then unless you ask. The app converts books without a connection.
 
 ## Your files
 
