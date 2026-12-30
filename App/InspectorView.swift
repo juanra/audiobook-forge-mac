@@ -55,6 +55,8 @@ struct InspectorView: View {
             .padding(20)
         }
         .onChange(of: focused) { item.endEditing() }
+        // What is typed next must not go to another book.
+        .onChange(of: item.id) { focused = nil }
     }
 
     /// To read and copy while it cannot be edited, and then only what there is.

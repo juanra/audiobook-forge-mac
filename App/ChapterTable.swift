@@ -21,6 +21,15 @@ struct ChapterTable: View {
     private nonisolated enum Room { case all, noFile, noStart }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            table.onChange(of: item.id) {
+                focused = nil
+                if let first = item.plan?.chapters.first { proxy.scrollTo(first.id, anchor: .top) }
+            }
+        }
+    }
+
+    @ViewBuilder private var table: some View {
         let lines = item.lines
         Table(
             of: BookItem.Line.self, selection: $state.selectedChapters,

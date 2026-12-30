@@ -17,7 +17,7 @@ struct BookView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
             }
-            MessageList(state: state, item: item)
+            MessageList(state: state, item: item).id(item.id)
             if item.plan != nil {
                 Divider()
                 ChapterTable(state: state, item: item)

@@ -100,7 +100,8 @@ struct MainView: View {
 
     @ViewBuilder private var detail: some View {
         if let item = queue.selected {
-            BookView(state: state, item: item).id(item.id)
+            // Without an identity of its own: making it again for each book takes three times longer.
+            BookView(state: state, item: item)
         } else if queue.selection.count > 1 {
             GroupView(state: state)
         } else {
@@ -110,7 +111,7 @@ struct MainView: View {
 
     @ViewBuilder private var inspector: some View {
         if let item = queue.selected, item.plan != nil {
-            InspectorView(state: state, item: item).id(item.id)
+            InspectorView(state: state, item: item)
         } else if queue.selection.count > 1 {
             ContentUnavailableView(
                 "Choose one book to see its details", systemImage: "books.vertical")

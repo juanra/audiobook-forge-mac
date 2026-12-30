@@ -37,7 +37,11 @@ struct CoverView: View {
         }
         .clipShape(.rect(cornerRadius: min(size / 10, 8)))
         .frame(width: size, height: size)
-        .task(id: cover?.data) { image = await Self.thumbnail(cover?.data, side: size * 2) }
+        .task(id: cover?.data) {
+            let thumbnail = await Self.thumbnail(cover?.data, side: size * 2)
+            // A large one can end after that of the book that was chosen next.
+            if !Task.isCancelled { image = thumbnail }
+        }
         .accessibilityElement()
         .accessibilityLabel(cover == nil ? Text("No cover") : Text("Cover"))
     }
