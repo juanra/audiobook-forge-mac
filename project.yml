@@ -1,0 +1,68 @@
+# Source of AudiobookForge.xcodeproj. After a change here, run `xcodegen`.
+name: AudiobookForge
+options:
+  bundleIdPrefix: cc.nunez
+  deploymentTarget:
+    macOS: "26.0"
+  developmentLanguage: en
+packages:
+  Forge:
+    path: .
+targets:
+  AudiobookForge:
+    type: application
+    platform: macOS
+    sources:
+      - App
+    dependencies:
+      - package: Forge
+        product: ForgeEngine
+      - package: Forge
+        product: ForgeModel
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Audiobook Forge
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, es, fr, de, it, pt-BR, ja, zh-Hans, ko]
+        LSApplicationCategoryType: public.app-category.utilities
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        ITSAppUsesNonExemptEncryption: false
+        # Lets folders and finished books be dropped on the Dock icon.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Folder
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.folder]
+          - CFBundleTypeName: Audiobook
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.apple.protected-mpeg-4-audio-b, com.apple.m4b-audio]
+        # Chapters dragged inside the table.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: cc.nunez.AudiobookForge.chapter
+            UTTypeDescription: Chapter
+            UTTypeConformsTo: [public.data]
+    settings:
+      base:
+        PRODUCT_NAME: Audiobook Forge
+        PRODUCT_MODULE_NAME: AudiobookForge
+        PRODUCT_BUNDLE_IDENTIFIER: cc.nunez.AudiobookForge
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1
+        SWIFT_VERSION: "6.0"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_EMIT_LOC_STRINGS: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Only applies while the accent in System Settings is Multicolour.
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_ENTITLEMENTS: App/AudiobookForge.entitlements
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: Apple Development
+        DEVELOPMENT_TEAM: 6Y93V2W523
+        ENABLE_HARDENED_RUNTIME: YES
+      configs:
+        Release:
+          # Otherwise a local build lets other programs attach to it as a debugger.
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO

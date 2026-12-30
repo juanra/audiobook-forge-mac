@@ -1,0 +1,496 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		19C25E273B21D597D68F59FF /* ChapterTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19BC3A4C0E674B5ECBDE5683 /* ChapterTable.swift */; };
+		1E4863DFC82FC61B172903AC /* Texts.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA1DB20EBEEAB356390AD8BA /* Texts.swift */; };
+		209E468172BF0F44D3F1CBD8 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 47CE3C8FCDD11F130EA36D1F /* InfoPlist.xcstrings */; };
+		2561C3B377182F7EC1C8EEF2 /* BookCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E81B8417A2092488E90923B /* BookCommands.swift */; };
+		332D030C58DBED15D00C06DC /* ReportFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A5CC337672B29CD032F8EA9 /* ReportFile.swift */; };
+		35D0F5DDCDF728981438E135 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB9CB0AF55636A558692C13A /* SidebarView.swift */; };
+		3801A568C764FD383F98E819 /* AudiobookForgeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17441E8D8BC56ACC35212D8E /* AudiobookForgeApp.swift */; };
+		39D4B41C6F6A7CFC67E9B3DA /* InspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C91490712C4B33D994C46F4 /* InspectorView.swift */; };
+		3E5486B18869504C5141AEA5 /* JoinView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3DA3B70536E0C7208AB209B /* JoinView.swift */; };
+		3FF54E54AB9CBD0A45D96453 /* OrganizeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC3199AA2F5D5D4103CA5F3D /* OrganizeView.swift */; };
+		58D929F73D6089033FC9EBAB /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0282C07552AC81B8759A03C8 /* SettingsView.swift */; };
+		6579070FED651F545BF51736 /* BookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06B1B343393DDD7C16300B8C /* BookView.swift */; };
+		70A7038CE54DFA93E2A5D0B7 /* GroupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B561F2A5F100E60EC77AA028 /* GroupView.swift */; };
+		77D07612EEFD3044FA5D63A9 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 52692A678066D29EBD35AFA8 /* Localizable.xcstrings */; };
+		7E70CF5E381EC2B2B7F2A684 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9453051BA32F6746AFA73CE1 /* MainView.swift */; };
+		866580C8D55A0117E2FF9108 /* CoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FD0093769849921767A10FB /* CoverView.swift */; };
+		9613218930F2FFCD7CEADE8B /* ChapterChoiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5BB9CD1821BCDA4F1A29CA7 /* ChapterChoiceView.swift */; };
+		9B83D3E8567668B16A30D3D8 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC54F1E0FD2CC8A3F7E500C9 /* LibraryView.swift */; };
+		A1C64F2D1101E6743BB97B34 /* Messages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FC41EB2619F6E8EB5EF7C32 /* Messages.swift */; };
+		ADE490CF624E654CDC03DC9B /* AppCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3857C191B5F0A3A4EF82205A /* AppCommands.swift */; };
+		B074CDBF6CE4289CECA0B34C /* ForgeEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 1970C889A8A8D3509C55E048 /* ForgeEngine */; };
+		B1BEAAC44C69DB094766EF4D /* DockProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 191CD8190B5DECEBC898CCAE /* DockProgress.swift */; };
+		B268739296E59EB7D4EAFCB3 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = E59445EDDA0A0D7098AD837B /* AppIcon.icon */; };
+		B692C3B0125F83509C655258 /* Notifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64054281858E1ED94D360037 /* Notifier.swift */; };
+		BD33BAD727677EA8F92A2935 /* BetterCoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A40647D81AB77166586850B7 /* BetterCoverView.swift */; };
+		DB4A8287FEBAD610D4E27F70 /* NameTemplates.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8511FC1F32177D1CC9AA31 /* NameTemplates.swift */; };
+		E8FB766DBD0F038313A6547F /* ListeningView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FA520CD9FAF37D40BC1D024 /* ListeningView.swift */; };
+		EB4CEAA3EA709E27E650FC1C /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6550D5C7BBF43BCA84384B33 /* SearchView.swift */; };
+		EDB933D075A9E5FF21B2FA3D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 87EF48A6FDDD8E55673EABE1 /* Assets.xcassets */; };
+		EE3F7DA91D9158A215B4AE6B /* ChapterImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2A6C21AFD8F2567368E0A63 /* ChapterImportView.swift */; };
+		F087C9808C9A9DED68401611 /* ChapterSourceMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23F5A7B2694DDE0164F85948 /* ChapterSourceMenu.swift */; };
+		F266B27CD8F42BD52353A3C1 /* ForgeModel in Frameworks */ = {isa = PBXBuildFile; productRef = 769D96B42379AC58CE1B386B /* ForgeModel */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0282C07552AC81B8759A03C8 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		06B1B343393DDD7C16300B8C /* BookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookView.swift; sourceTree = "<group>"; };
+		0C91490712C4B33D994C46F4 /* InspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorView.swift; sourceTree = "<group>"; };
+		17441E8D8BC56ACC35212D8E /* AudiobookForgeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookForgeApp.swift; sourceTree = "<group>"; };
+		191CD8190B5DECEBC898CCAE /* DockProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockProgress.swift; sourceTree = "<group>"; };
+		19BC3A4C0E674B5ECBDE5683 /* ChapterTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterTable.swift; sourceTree = "<group>"; };
+		23F5A7B2694DDE0164F85948 /* ChapterSourceMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterSourceMenu.swift; sourceTree = "<group>"; };
+		2FA520CD9FAF37D40BC1D024 /* ListeningView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListeningView.swift; sourceTree = "<group>"; };
+		3857C191B5F0A3A4EF82205A /* AppCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCommands.swift; sourceTree = "<group>"; };
+		3E81B8417A2092488E90923B /* BookCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookCommands.swift; sourceTree = "<group>"; };
+		3FC41EB2619F6E8EB5EF7C32 /* Messages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Messages.swift; sourceTree = "<group>"; };
+		4502C2184C53EE990099FC33 /* AudiobookForge.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AudiobookForge.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		47CE3C8FCDD11F130EA36D1F /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		4A5CC337672B29CD032F8EA9 /* ReportFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportFile.swift; sourceTree = "<group>"; };
+		52692A678066D29EBD35AFA8 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		5FD0093769849921767A10FB /* CoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverView.swift; sourceTree = "<group>"; };
+		64054281858E1ED94D360037 /* Notifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notifier.swift; sourceTree = "<group>"; };
+		6550D5C7BBF43BCA84384B33 /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
+		69397608D0B30C6D3602532E /* AudiobookForge.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AudiobookForge.entitlements; sourceTree = "<group>"; };
+		87EF48A6FDDD8E55673EABE1 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		9453051BA32F6746AFA73CE1 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		A2A6C21AFD8F2567368E0A63 /* ChapterImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterImportView.swift; sourceTree = "<group>"; };
+		A40647D81AB77166586850B7 /* BetterCoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BetterCoverView.swift; sourceTree = "<group>"; };
+		B561F2A5F100E60EC77AA028 /* GroupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupView.swift; sourceTree = "<group>"; };
+		BC54F1E0FD2CC8A3F7E500C9 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
+		C3DA3B70536E0C7208AB209B /* JoinView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JoinView.swift; sourceTree = "<group>"; };
+		CC3199AA2F5D5D4103CA5F3D /* OrganizeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrganizeView.swift; sourceTree = "<group>"; };
+		DA1DB20EBEEAB356390AD8BA /* Texts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Texts.swift; sourceTree = "<group>"; };
+		DB8EB811900F70A07B3F28A9 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		DB9CB0AF55636A558692C13A /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
+		E59445EDDA0A0D7098AD837B /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		E5BB9CD1821BCDA4F1A29CA7 /* ChapterChoiceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterChoiceView.swift; sourceTree = "<group>"; };
+		F147E9EA901BBDBFA3067EFB /* audiobook-forge-mac */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "audiobook-forge-mac"; path = .; sourceTree = SOURCE_ROOT; };
+		FA8511FC1F32177D1CC9AA31 /* NameTemplates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameTemplates.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F8CA9E17FFCBAFEBC4C20CC3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B074CDBF6CE4289CECA0B34C /* ForgeEngine in Frameworks */,
+				F266B27CD8F42BD52353A3C1 /* ForgeModel in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		232A378A04BFC09EBE1E6658 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4502C2184C53EE990099FC33 /* AudiobookForge.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4E27438181C05EBF5820363F /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				F147E9EA901BBDBFA3067EFB /* audiobook-forge-mac */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		81C413E25D461C052FE4153F = {
+			isa = PBXGroup;
+			children = (
+				9E1CE5E5AC2994A34B5559D7 /* App */,
+				4E27438181C05EBF5820363F /* Packages */,
+				232A378A04BFC09EBE1E6658 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		9E1CE5E5AC2994A34B5559D7 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				3857C191B5F0A3A4EF82205A /* AppCommands.swift */,
+				E59445EDDA0A0D7098AD837B /* AppIcon.icon */,
+				87EF48A6FDDD8E55673EABE1 /* Assets.xcassets */,
+				69397608D0B30C6D3602532E /* AudiobookForge.entitlements */,
+				17441E8D8BC56ACC35212D8E /* AudiobookForgeApp.swift */,
+				A40647D81AB77166586850B7 /* BetterCoverView.swift */,
+				3E81B8417A2092488E90923B /* BookCommands.swift */,
+				06B1B343393DDD7C16300B8C /* BookView.swift */,
+				E5BB9CD1821BCDA4F1A29CA7 /* ChapterChoiceView.swift */,
+				A2A6C21AFD8F2567368E0A63 /* ChapterImportView.swift */,
+				23F5A7B2694DDE0164F85948 /* ChapterSourceMenu.swift */,
+				19BC3A4C0E674B5ECBDE5683 /* ChapterTable.swift */,
+				5FD0093769849921767A10FB /* CoverView.swift */,
+				191CD8190B5DECEBC898CCAE /* DockProgress.swift */,
+				B561F2A5F100E60EC77AA028 /* GroupView.swift */,
+				DB8EB811900F70A07B3F28A9 /* Info.plist */,
+				47CE3C8FCDD11F130EA36D1F /* InfoPlist.xcstrings */,
+				0C91490712C4B33D994C46F4 /* InspectorView.swift */,
+				C3DA3B70536E0C7208AB209B /* JoinView.swift */,
+				BC54F1E0FD2CC8A3F7E500C9 /* LibraryView.swift */,
+				2FA520CD9FAF37D40BC1D024 /* ListeningView.swift */,
+				52692A678066D29EBD35AFA8 /* Localizable.xcstrings */,
+				9453051BA32F6746AFA73CE1 /* MainView.swift */,
+				3FC41EB2619F6E8EB5EF7C32 /* Messages.swift */,
+				FA8511FC1F32177D1CC9AA31 /* NameTemplates.swift */,
+				64054281858E1ED94D360037 /* Notifier.swift */,
+				CC3199AA2F5D5D4103CA5F3D /* OrganizeView.swift */,
+				4A5CC337672B29CD032F8EA9 /* ReportFile.swift */,
+				6550D5C7BBF43BCA84384B33 /* SearchView.swift */,
+				0282C07552AC81B8759A03C8 /* SettingsView.swift */,
+				DB9CB0AF55636A558692C13A /* SidebarView.swift */,
+				DA1DB20EBEEAB356390AD8BA /* Texts.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		87997277A38299B8D1CBE629 /* AudiobookForge */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 785C50CBA2C282C08E781A38 /* Build configuration list for PBXNativeTarget "AudiobookForge" */;
+			buildPhases = (
+				35827F7095258CAE778EEE61 /* Sources */,
+				7A9346133D819A1BB2C56479 /* Resources */,
+				F8CA9E17FFCBAFEBC4C20CC3 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AudiobookForge;
+			packageProductDependencies = (
+				1970C889A8A8D3509C55E048 /* ForgeEngine */,
+				769D96B42379AC58CE1B386B /* ForgeModel */,
+			);
+			productName = AudiobookForge;
+			productReference = 4502C2184C53EE990099FC33 /* AudiobookForge.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B4F98C74D988CEEC3118AADF /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					87997277A38299B8D1CBE629 = {
+						DevelopmentTeam = 6Y93V2W523;
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 00FFF3FA92919F4790A03C9A /* Build configuration list for PBXProject "AudiobookForge" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				de,
+				en,
+				es,
+				fr,
+				it,
+				ja,
+				ko,
+				"pt-BR",
+				"zh-Hans",
+			);
+			mainGroup = 81C413E25D461C052FE4153F;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				18A25D83860A7394A9AE879A /* XCLocalSwiftPackageReference "." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 232A378A04BFC09EBE1E6658 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				87997277A38299B8D1CBE629 /* AudiobookForge */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		7A9346133D819A1BB2C56479 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B268739296E59EB7D4EAFCB3 /* AppIcon.icon in Resources */,
+				EDB933D075A9E5FF21B2FA3D /* Assets.xcassets in Resources */,
+				209E468172BF0F44D3F1CBD8 /* InfoPlist.xcstrings in Resources */,
+				77D07612EEFD3044FA5D63A9 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		35827F7095258CAE778EEE61 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				ADE490CF624E654CDC03DC9B /* AppCommands.swift in Sources */,
+				3801A568C764FD383F98E819 /* AudiobookForgeApp.swift in Sources */,
+				BD33BAD727677EA8F92A2935 /* BetterCoverView.swift in Sources */,
+				2561C3B377182F7EC1C8EEF2 /* BookCommands.swift in Sources */,
+				6579070FED651F545BF51736 /* BookView.swift in Sources */,
+				9613218930F2FFCD7CEADE8B /* ChapterChoiceView.swift in Sources */,
+				EE3F7DA91D9158A215B4AE6B /* ChapterImportView.swift in Sources */,
+				F087C9808C9A9DED68401611 /* ChapterSourceMenu.swift in Sources */,
+				19C25E273B21D597D68F59FF /* ChapterTable.swift in Sources */,
+				866580C8D55A0117E2FF9108 /* CoverView.swift in Sources */,
+				B1BEAAC44C69DB094766EF4D /* DockProgress.swift in Sources */,
+				70A7038CE54DFA93E2A5D0B7 /* GroupView.swift in Sources */,
+				39D4B41C6F6A7CFC67E9B3DA /* InspectorView.swift in Sources */,
+				3E5486B18869504C5141AEA5 /* JoinView.swift in Sources */,
+				9B83D3E8567668B16A30D3D8 /* LibraryView.swift in Sources */,
+				E8FB766DBD0F038313A6547F /* ListeningView.swift in Sources */,
+				7E70CF5E381EC2B2B7F2A684 /* MainView.swift in Sources */,
+				A1C64F2D1101E6743BB97B34 /* Messages.swift in Sources */,
+				DB4A8287FEBAD610D4E27F70 /* NameTemplates.swift in Sources */,
+				B692C3B0125F83509C655258 /* Notifier.swift in Sources */,
+				3FF54E54AB9CBD0A45D96453 /* OrganizeView.swift in Sources */,
+				332D030C58DBED15D00C06DC /* ReportFile.swift in Sources */,
+				EB4CEAA3EA709E27E650FC1C /* SearchView.swift in Sources */,
+				58D929F73D6089033FC9EBAB /* SettingsView.swift in Sources */,
+				35D0F5DDCDF728981438E135 /* SidebarView.swift in Sources */,
+				1E4863DFC82FC61B172903AC /* Texts.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		2BF53911F01308665F43A7DB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = App/AudiobookForge.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 6Y93V2W523;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = cc.nunez.AudiobookForge;
+				PRODUCT_MODULE_NAME = AudiobookForge;
+				PRODUCT_NAME = "Audiobook Forge";
+				SDKROOT = macosx;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		6535080CB6072BC27B077ED7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		84C8D9EF8D89C35CA57DD892 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		F6CAF379B2926514CC86D456 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = App/AudiobookForge.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 6Y93V2W523;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = cc.nunez.AudiobookForge;
+				PRODUCT_MODULE_NAME = AudiobookForge;
+				PRODUCT_NAME = "Audiobook Forge";
+				SDKROOT = macosx;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		00FFF3FA92919F4790A03C9A /* Build configuration list for PBXProject "AudiobookForge" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6535080CB6072BC27B077ED7 /* Debug */,
+				84C8D9EF8D89C35CA57DD892 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		785C50CBA2C282C08E781A38 /* Build configuration list for PBXNativeTarget "AudiobookForge" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2BF53911F01308665F43A7DB /* Debug */,
+				F6CAF379B2926514CC86D456 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		18A25D83860A7394A9AE879A /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		1970C889A8A8D3509C55E048 /* ForgeEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ForgeEngine;
+		};
+		769D96B42379AC58CE1B386B /* ForgeModel */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ForgeModel;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = B4F98C74D988CEEC3118AADF /* Project object */;
+}

@@ -1,0 +1,37 @@
+## Requirements
+
+- macOS 26 or later.
+- Nothing else. The app does not use FFmpeg or any other tool.
+
+It is built for Apple silicon and Intel, but has not been tested on an Intel Mac.
+
+## With Homebrew
+
+```bash
+brew install --cask juanra/tap/audiobook-forge
+```
+
+To update it:
+
+```bash
+brew update
+brew upgrade --cask audiobook-forge
+```
+
+## By hand
+
+1. Download the zip from the [latest release](https://github.com/juanra/audiobook-forge-mac/releases/latest).
+2. Unzip it and move **Audiobook Forge** to Applications.
+3. Open it. macOS says that it was downloaded from the internet and that Apple found no malicious software. Click **Open**.
+
+To update it, quit the app and replace it with the new one. Your list and settings are kept. The app does not look for updates by itself.
+
+## Removing it
+
+```bash
+brew uninstall --cask audiobook-forge
+```
+
+Or move the app to the Trash. Your audiobooks stay where they are.
+
+`brew uninstall --zap --cask audiobook-forge` also removes the settings and the list of books, with the edits that were not converted yet.

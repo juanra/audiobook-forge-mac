@@ -1,0 +1,264 @@
+import ForgeModel
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct MainView: View {
+    @Bindable var state: AppState
+    @Environment(\.undoManager) private var undoManager
+    @State private var isTargeted = false
+    @AppStorage("showsInspector") private var showsInspector = true
+
+    private var queue: BookQueue { state.queue }
+
+    var body: some View {
+        content
+            .dropDestination(for: URL.self) { urls, _ in
+                Task { await state.add(urls) }
+                return true
+            } isTargeted: {
+                isTargeted = $0
+            }
+            .overlay {
+                if isTargeted {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(.tint, lineWidth: 3)
+                        .padding(4)
+                        .allowsHitTesting(false)
+                }
+            }
+            .toolbar {
+                ToolbarItem {
+                    Button("Add Folders", systemImage: "plus") { state.isAdding = true }
+                        .help("Add folders with audio")
+                }
+            }
+            .navigationTitle(queue.selected?.title ?? "Audiobook Forge")
+            .navigationSubtitle(subtitle)
+            .fileImporter(
+                isPresented: $state.isAdding,
+                allowedContentTypes: [.folder, .m4b] + UTType.chapterFiles,
+                allowsMultipleSelection: true
+            ) { result in
+                if case .success(let urls) = result {
+                    Task { await state.add(urls) }
+                }
+            }
+            .background { DestinationPicker(queue: queue) }
+            .background { ReportSaver(state: state) }
+            .sheet(isPresented: $state.isShowingLibrary) { LibraryView(state: state) }
+            .sheet(item: $state.search) { SearchSheet(session: $0, undo: state.undo) }
+            .sheet(item: $state.joining) { JoinView(state: state, request: $0) }
+            .sheet(item: $state.organizing) { OrganizeView(library: $0, undo: state.undo) }
+            .background {
+                // A view shows only one of these panels.
+                Color.clear.fileImporter(
+                    isPresented: $state.isChoosingLibrary, allowedContentTypes: [.folder]
+                ) { result in
+                    if case .success(let url) = result { state.organize(url) }
+                }
+            }
+            .sheet(item: $state.listening) { ListeningSheet(state: state, session: $0) }
+            .sheet(item: $state.chapterImport) { ChapterImportView(file: $0, undo: state.undo) }
+            .alert(
+                queue.notice?.title ?? "",
+                isPresented: Binding(
+                    get: { queue.notice != nil }, set: { if !$0 { queue.notice = nil } }),
+                presenting: queue.notice
+            ) { _ in
+            } message: {
+                Text($0.message)
+            }
+            .onChange(of: undoManager, initial: true) {
+                state.undo = undoManager
+                state.queue.undo = undoManager
+            }
+    }
+
+    @ViewBuilder private var content: some View {
+        if queue.items.isEmpty {
+            EmptyQueueView { state.isAdding = true }
+                .safeAreaInset(edge: .bottom, spacing: 0) { LibraryStrip(state: state) }
+        } else {
+            NavigationSplitView(columnVisibility: $state.columns) {
+                SidebarView(state: state)
+                    .navigationSplitViewColumnWidth(min: 230, ideal: 270, max: 360)
+            } detail: {
+                detail
+                    .toolbar { workToolbar }
+                    .inspector(isPresented: $showsInspector) {
+                        inspector.inspectorColumnWidth(min: 290, ideal: 300, max: 400)
+                    }
+            }
+        }
+    }
+
+    @ViewBuilder private var detail: some View {
+        if let item = queue.selected {
+            BookView(state: state, item: item).id(item.id)
+        } else if queue.selection.count > 1 {
+            GroupView(state: state)
+        } else {
+            ContentUnavailableView("Choose a book", systemImage: "book.closed")
+        }
+    }
+
+    @ViewBuilder private var inspector: some View {
+        if let item = queue.selected, item.plan != nil {
+            InspectorView(state: state, item: item).id(item.id)
+        } else if queue.selection.count > 1 {
+            ContentUnavailableView(
+                "Choose one book to see its details", systemImage: "books.vertical")
+        } else {
+            ContentUnavailableView("No details yet", systemImage: "book.closed")
+        }
+    }
+
+    @ToolbarContentBuilder private var workToolbar: some ToolbarContent {
+        let books = queue.selectedItems
+        let outputs = books.compactMap(\.finishedOutput)
+        // Symbols in groups by what they are for, and a single button with a name.
+        ToolbarSpacer(.fixed)
+        // A finished book is taken elsewhere, and the others are worked on.
+        if outputs.isEmpty || state.canSearch(books) {
+            ToolbarItemGroup {
+                Button("Search Online…", systemImage: "globe") { state.startSearch(books) }
+                    .disabled(!state.canSearch(books))
+                    .help("Search online for the details, cover and chapters")
+                Button("Listen for the Names…", systemImage: "ear") { state.listenForNames(books) }
+                    .disabled(!state.canListen(books))
+                    .help("Listen for the names of the chapters")
+            }
+        } else {
+            ToolbarItemGroup {
+                Button("Show in Finder", systemImage: "folder") {
+                    NSWorkspace.shared.activateFileViewerSelecting(outputs)
+                }
+                .help("Show in Finder")
+                Button("Open in Books", systemImage: "book") { state.openInBooks(outputs) }
+                    .help("Open in Books")
+            }
+        }
+        if !queue.failed.isEmpty, !queue.isConverting {
+            ToolbarSpacer(.fixed)
+            ToolbarItem {
+                Button("Retry Failed", systemImage: "arrow.clockwise") { queue.retryFailed() }
+                    .help("Retry Failed")
+            }
+        }
+        ToolbarSpacer(.fixed)
+        if queue.isConverting {
+            ToolbarItem {
+                ProgressView(value: queue.batchFraction)
+                    .frame(width: 90)
+                    .padding(.horizontal, 10)
+                    .accessibilityLabel("Progress of all the books")
+                    .help(subtitle)
+            }
+            ToolbarItem {
+                Button("Stop", systemImage: "stop.fill") { Task { await queue.stop() } }
+                    .help("Stop. Finished books are kept.")
+            }
+        } else {
+            ToolbarItem {
+                WorkButton(queue: queue, books: queue.convertible, isForAll: true)
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+        ToolbarSpacer(.fixed)
+        ToolbarItem {
+            Button("Details", systemImage: "sidebar.trailing") { showsInspector.toggle() }
+                .help("Show or hide the details")
+        }
+    }
+
+    private var subtitle: Text {
+        if queue.isConverting {
+            let position = Text("Book \(max(1, queue.batchPosition)) of \(queue.batch.count)")
+            guard let left = queue.batchTimeLeft else { return position }
+            return Text("\(position) · about \(left.roughly) left")
+        }
+        guard let plan = queue.selected?.plan else { return Text(verbatim: "") }
+        let facts = Text("\(plan.includedChapters.count) chapters, \(plan.duration.asLength)")
+        guard let author = plan.tags.artist, !author.isEmpty else { return facts }
+        return Text("\(author) · \(facts)")
+    }
+}
+
+/// Kept apart because a view can only present one file dialog.
+private struct DestinationPicker: View {
+    @Bindable var queue: BookQueue
+
+    var body: some View {
+        Color.clear
+            .fileImporter(
+                isPresented: $queue.isChoosingDestination, allowedContentTypes: [.folder],
+                allowsMultipleSelection: false
+            ) { result in
+                if case .success(let urls) = result, let url = urls.first {
+                    queue.setDestination(url)
+                }
+            } onCancellation: {
+                queue.cancelDestination()
+            }
+            .fileDialogMessage("Choose the folder for finished audiobooks")
+            .fileDialogConfirmationLabel("Save Here")
+            .fileDialogDefaultDirectory(suggestion)
+    }
+
+    private var suggestion: URL? {
+        #if DEBUG
+            if let path = UserDefaults.standard.string(forKey: "testDestination") {
+                return URL(filePath: path, directoryHint: .isDirectory)
+            }
+        #endif
+        return queue.destination
+    }
+}
+
+private struct ReportSaver: View {
+    @Bindable var state: AppState
+
+    var body: some View {
+        Color.clear
+            .fileExporter(
+                isPresented: Binding(
+                    get: { state.report != nil }, set: { if !$0 { state.report = nil } }),
+                document: state.report, contentType: .plainText,
+                defaultFilename: String(localized: "Audiobook Forge Report")
+            ) { result in
+                if case .failure(let error) = result { state.reportError = error }
+            }
+            .alert(
+                "The report could not be saved",
+                isPresented: Binding(
+                    get: { state.reportError != nil }, set: { if !$0 { state.reportError = nil } }),
+                presenting: state.reportError
+            ) { _ in
+            } message: {
+                Text($0.localizedDescription)
+            }
+    }
+}
+
+private struct EmptyQueueView: View {
+    let add: () -> Void
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("Drop audio folders here", systemImage: "books.vertical")
+        } description: {
+            Text(
+                "Each folder becomes an audiobook with chapters. It can have MP3, M4A, FLAC or M4B files."
+            )
+        } actions: {
+            Button("Choose Folders…", action: add)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+extension UTType {
+    static let m4b = UTType(filenameExtension: "m4b") ?? .mpeg4Audio
+}

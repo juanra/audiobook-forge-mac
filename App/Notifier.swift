@@ -1,0 +1,92 @@
+import AppKit
+import ForgeModel
+import UserNotifications
+
+/// Says that a long job ended, only if the user wants it and is elsewhere.
+@Observable
+final class Notifier: NSObject {
+    enum Permission { case unknown, notAsked, denied, allowed }
+
+    private(set) var permission = Permission.unknown
+    @ObservationIgnored private let preferences: Preferences
+    @ObservationIgnored private let center = UNUserNotificationCenter.current()
+
+    init(preferences: Preferences) {
+        self.preferences = preferences
+        super.init()
+        center.delegate = self
+    }
+
+    private var isOn: Bool {
+        #if DEBUG
+            if UserDefaults.standard.bool(forKey: "testSilently") { return false }
+        #endif
+        return preferences.notifies
+    }
+
+    /// Ask macOS while the user is in front of the app. It only shows its question once.
+    func ask() {
+        guard isOn else { return }
+        Task {
+            // A refusal is not an error here: Settings shows it.
+            _ = try? await center.requestAuthorization(options: [.alert, .sound])
+            await refresh()
+        }
+    }
+
+    /// It can change at any time in System Settings.
+    func refresh() async {
+        permission =
+            switch await center.notificationSettings().authorizationStatus {
+            case .notDetermined: .notAsked
+            case .denied: .denied
+            default: .allowed
+            }
+    }
+
+    func announce(_ summary: BookQueue.Summary) {
+        send("batch", "Audiobooks finished", String(localized: summary.text))
+    }
+
+    func announce(_ session: ListeningSession) {
+        // Each one may have names to review, need its language or have failed.
+        let lines = session.books.map { "\($0.item.title): \(String(localized: $0.status))" }
+        send("listening", "Listen for the Names", lines.joined(separator: "\n"))
+    }
+
+    private func send(_ id: String, _ title: LocalizedStringResource, _ text: String) {
+        guard isOn, !NSApp.isActive else { return }
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: title)
+        content.body = text
+        content.sound = .default
+        // Without permission it is lost, and the window says the same.
+        center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+    }
+
+    /// The user is already looking at what they say.
+    func clear() { center.removeAllDeliveredNotifications() }
+
+    func openSystemSettings() {
+        let pane = "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
+        guard let url = URL(string: "\(pane)?id=\(Bundle.main.bundleIdentifier ?? "")")
+        else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    private func showWindow() {
+        NSApp.activate()
+        // It may be closed or in the Dock.
+        NSApp.windows.first { $0.identifier?.rawValue == "main" }?.makeKeyAndOrderFront(nil)
+    }
+}
+
+extension Notifier: UNUserNotificationCenterDelegate {
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        Task { @MainActor in self.showWindow() }
+        completionHandler()
+    }
+}
