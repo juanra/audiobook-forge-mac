@@ -130,7 +130,17 @@ public final class BookItem: Identifiable {
     /// Undoing something in a book that has ended needs it back in editing.
     @ObservationIgnored var onReopen: (() -> Void)?
     public internal(set) var phase = Phase.analysing(read: 0, total: 0)
-    public internal(set) var plan: BookPlan?
+    public internal(set) var plan: BookPlan? {
+        didSet {
+            unreadableChapters = nil
+            keptAudio = [:]
+        }
+    }
+    /// Worked out from the plan, once for each one.
+    @ObservationIgnored private var unreadableChapters: [PlannedChapter]?
+    @ObservationIgnored private var keptAudio: [ConversionQuality: Bool] = [:]
+    @ObservationIgnored private var lastNamed: Named?
+    @ObservationIgnored private var lastPlace: (base: URL, path: [String], output: URL?)?
     public internal(set) var analysisFailure: Failure?
     /// The name typed by the user, if any, without extension.
     public private(set) var customName: String?
@@ -406,18 +416,38 @@ public final class BookItem: Identifiable {
     }
 
     /// As the settings say, or the name of the source when that leaves nothing.
-    public var defaultName: String { naming.name(for: namingTags, title: title) }
+    public var defaultName: String { named.name }
+
+    /// Every list and menu asks for the names of all the books, and making them is slow.
+    /// What they come from is read each time, so that a change is always noticed.
+    private struct Named {
+        var naming: OutputNaming
+        var tags: BookTags
+        var title: String
+        var name: String
+        var folders: [String]
+    }
+
+    private var named: Named {
+        let naming = naming
+        let tags = plan?.tags ?? BookTags()
+        let title = title
+        if let last = lastNamed, last.naming == naming, last.tags == tags, last.title == title {
+            return last
+        }
+        var used = tags
+        if OutputNaming.clean(tags.album ?? "").isEmpty { used.album = title }
+        let named = Named(
+            naming: naming, tags: tags, title: title,
+            name: naming.name(for: used, title: title), folders: naming.folders(for: used))
+        lastNamed = named
+        return named
+    }
 
     private var naming: OutputNaming {
         var naming = preferences?.naming ?? OutputNaming()
         if let namePattern { naming.pattern = namePattern }
         return naming
-    }
-
-    private var namingTags: BookTags {
-        var tags = plan?.tags ?? BookTags()
-        if OutputNaming.clean(tags.album ?? "").isEmpty { tags.album = title }
-        return tags
     }
 
     /// Folders and name inside `base`, with another number.
@@ -438,9 +468,16 @@ public final class BookItem: Identifiable {
     var existingFile: ExistingFile { preferences?.existingFile ?? .ask }
 
     /// The folders that will be made in `base`.
-    public var outputFolders: [String] { staysInFolder ? [] : naming.folders(for: namingTags) }
+    public var outputFolders: [String] { staysInFolder ? [] : named.folders }
 
     private func unreadableChapters(of plan: BookPlan) -> [PlannedChapter] {
+        if let unreadableChapters { return unreadableChapters }
+        let chapters = Self.unreadableChapters(of: plan)
+        unreadableChapters = chapters
+        return chapters
+    }
+
+    private static func unreadableChapters(of plan: BookPlan) -> [PlannedChapter] {
         let unreadable = Set(plan.files.filter { $0.audio == nil }.map(\.id))
         return plan.chapters.filter { chapter in
             chapter.pieces.contains { unreadable.contains($0.file) }
@@ -484,7 +521,11 @@ public final class BookItem: Identifiable {
 
     func output(_ number: Int?) -> URL? {
         guard let base else { return nil }
-        return Self.place(outputPath(number), in: base)
+        let path = outputPath(number)
+        if let lastPlace, lastPlace.base == base, lastPlace.path == path { return lastPlace.output }
+        let output = Self.place(path, in: base)
+        lastPlace = (base, path, output)
+        return output
     }
 
     /// Nil unless the file is inside `base` with exactly these parts, each one as it is. The
@@ -561,7 +602,12 @@ public final class BookItem: Identifiable {
 
     /// Whether only evening the volume would make it be encoded again.
     public var couldKeepAudio: Bool {
-        plan.map { BookConverter.keepsAudio($0, quality) } ?? false
+        guard let plan else { return false }
+        let quality = quality
+        if let known = keptAudio[quality] { return known }
+        let keeps = BookConverter.keepsAudio(plan, quality)
+        keptAudio[quality] = keeps
+        return keeps
     }
 
     /// Whether every file will be made equally loud. The setting alone never costs a book the

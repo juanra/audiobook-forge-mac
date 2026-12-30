@@ -12,11 +12,18 @@ struct ChapterTable: View {
     /// to scroll sideways.
     /// They start hidden: a table that begins too wide does not get narrower.
     @State private var columns = {
-        var columns = TableColumnCustomization<BookItem.Line>()
+        var columns = TableColumnCustomization<Row>()
         columns[visibility: "file"] = .hidden
         columns[visibility: "start"] = .hidden
         return columns
     }()
+
+    /// Known by its place, so that another book uses the rows that are already there. Making and
+    /// measuring them takes a second in one with hundreds of chapters.
+    private struct Row: Identifiable {
+        let id: Int
+        let line: BookItem.Line
+    }
 
     private nonisolated enum Room { case all, noFile, noStart }
 
@@ -24,7 +31,7 @@ struct ChapterTable: View {
         ScrollViewReader { proxy in
             table.onChange(of: item.id) {
                 focused = nil
-                if let first = item.plan?.chapters.first { proxy.scrollTo(first.id, anchor: .top) }
+                proxy.scrollTo(0, anchor: .top)
             }
         }
     }
@@ -32,11 +39,12 @@ struct ChapterTable: View {
     @ViewBuilder private var table: some View {
         let lines = item.lines
         Table(
-            of: BookItem.Line.self, selection: $state.selectedChapters,
+            of: Row.self, selection: selection(lines),
             columnCustomization: $columns
         ) {
             TableColumn(Text(Image(systemName: "checkmark")).accessibilityLabel("Included")) {
-                line in
+                row in
+                let line = row.line
                 Toggle("Include \(line.chapter.title)", isOn: isIncluded(line))
                     .labelsHidden()
                     .disabled(!item.isEditable)
@@ -45,15 +53,18 @@ struct ChapterTable: View {
             .width(18)
             .customizationID("included")
             .disabledCustomizationBehavior([.reorder, .visibility])
-            TableColumn("No.") { line in
-                Text(line.number.map(String.init) ?? "–")
+            TableColumn("No.") { row in
+                Text(row.line.number.map(String.init) ?? "–")
                     .foregroundStyle(.secondary)
             }
             .width(26)
             .alignment(.trailing)
-            TableColumn(Text("").accessibilityLabel("Play")) { line in PlayButton(state: state, item: item, line: line) }
-                .width(18)
-            TableColumn("Chapter") { line in
+            TableColumn(Text("").accessibilityLabel("Play")) { row in
+                PlayButton(state: state, item: item, line: row.line)
+            }
+            .width(18)
+            TableColumn("Chapter") { row in
+                let line = row.line
                 HStack(spacing: 6) {
                     if !line.isReadable {
                         Image(systemName: "exclamationmark.triangle.fill")
@@ -78,8 +89,8 @@ struct ChapterTable: View {
                 }
             }
             .width(min: 100, ideal: 150)
-            TableColumn("File") { line in
-                let name = line.fileNames.formatted(.list(type: .and, width: .narrow))
+            TableColumn("File") { row in
+                let name = row.line.fileNames.formatted(.list(type: .and, width: .narrow))
                 Text(name)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -89,22 +100,22 @@ struct ChapterTable: View {
             .width(min: 60, ideal: 90)
             .customizationID("file")
             .disabledCustomizationBehavior([.reorder, .visibility])
-            TableColumn("Start") { line in
-                Text(line.start?.asClock ?? "–").foregroundStyle(.secondary)
+            TableColumn("Start") { row in
+                Text(row.line.start?.asClock ?? "–").foregroundStyle(.secondary)
             }
             .width(58)
             .alignment(.trailing)
             .customizationID("start")
             .disabledCustomizationBehavior([.reorder, .visibility])
-            TableColumn("Length") { line in
-                Text(line.duration?.asClock ?? "–").foregroundStyle(.secondary)
+            TableColumn("Length") { row in
+                Text(row.line.duration?.asClock ?? "–").foregroundStyle(.secondary)
             }
             .width(58)
             .alignment(.trailing)
         } rows: {
-            ForEach(lines) { line in
-                TableRow(line)
-                    .draggable(DraggedChapter(id: line.id))
+            ForEach(lines.enumerated().map { Row(id: $0, line: $1) }) { row in
+                TableRow(row)
+                    .draggable(DraggedChapter(id: row.line.id))
             }
             .dropDestination(for: DraggedChapter.self) { offset, dropped in
                 item.moveChapters(Set(dropped.map(\.id)), to: offset, state.undo)
@@ -125,7 +136,7 @@ struct ChapterTable: View {
         .onCopyCommand {
             [NSItemProvider(object: item.chapterText(state.selectedChapters) as NSString)]
         }
-        .contextMenu(forSelectionType: PlannedChapter.ID.self) { menu($0, lines) }
+        .contextMenu(forSelectionType: Row.ID.self) { menu(ids($0, lines), lines) }
         .onKeyPress(.space) {
             guard focused == nil, state.canPlayOrStop else { return .ignored }
             state.playSelectedChapter()
@@ -145,6 +156,16 @@ struct ChapterTable: View {
             state.renamed = nil
         }
         .accessibilityLabel("Chapters")
+    }
+
+    private func ids(_ rows: Set<Row.ID>, _ lines: [BookItem.Line]) -> Set<PlannedChapter.ID> {
+        Set(rows.filter(lines.indices.contains).map { lines[$0].id })
+    }
+
+    private func selection(_ lines: [BookItem.Line]) -> Binding<Set<Row.ID>> {
+        Binding(
+            get: { Set(lines.indices.filter { state.selectedChapters.contains(lines[$0].id) }) },
+            set: { state.selectedChapters = ids($0, lines) })
     }
 
     private func title(_ line: BookItem.Line) -> Binding<String> {

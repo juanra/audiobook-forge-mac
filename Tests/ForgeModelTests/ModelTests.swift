@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import Synchronization
 import Testing
 
 @testable import ForgeEngine
@@ -933,6 +934,52 @@ struct FakeSource: MetadataSource {
         library.undo.redo()
         library.undo.redo()
         #expect(queue.items.map(\.title) == ["Dune", "Ulysses"])
+    }
+
+    @Test func theSelectionDoesNotDependOnTheOtherBooks() async throws {
+        let library = try Library()
+        for name in ["Dune", "Emma", "Ulysses"] { try library.book(name) }
+        let queue = try await library.queue()
+        queue.selection = [queue.items[1].id]
+        // The window would do its work again with each change in any book.
+        let changes = Mutex(0)
+        withObservationTracking {
+            #expect(queue.selected === queue.items[1])
+        } onChange: { changes.withLock { $0 += 1 } }
+        queue.items[0].setTag(\.title, "Other", nil)
+        queue.items[2].phase = .waiting
+        #expect(changes.withLock { $0 } == 0)
+        // Several are in the order of the list, where the ready ones are before the waiting.
+        queue.selection = Set(queue.items.map(\.id))
+        let order = BookItem.Group.allCases.flatMap(queue.items(in:)).map(\.id)
+        #expect(queue.selectedItems.map(\.id) == order)
+    }
+
+    @Test func whatIsKeptOfABookFollowsItsChanges() async throws {
+        let library = try Library()
+        try library.book("Dune")
+        let queue = try await library.queue()
+        queue.setDestination(library.output)
+        let item = queue.items[0]
+        #expect(item.outputName == "Dune.m4b")
+        library.group { item.setTag(\.album, "Arrakis", library.undo) }
+        #expect(item.outputName == "Arrakis.m4b" && item.output?.lastPathComponent == "Arrakis.m4b")
+        library.undo.undo()
+        #expect(item.output?.lastPathComponent == "Dune.m4b")
+        item.setTag(\.artist, "Herbert", nil)
+        queue.preferences.namePattern = "{author}/{title}"
+        #expect(item.outputFolders == ["Herbert"] && item.output?.path.hasSuffix("/Herbert/Dune.m4b") == true)
+        queue.setDestination(library.books)
+        #expect(item.output?.path.contains("/books/Herbert/") == true)
+    }
+
+    @Test func excludingWhatCannotBeReadIsNoticed() async throws {
+        let library = try Library()
+        try library.book("Dune", unreadable: true)
+        let item = try await library.queue().items[0]
+        #expect(item.group == .review && item.missingFiles.isEmpty)
+        item.excludeUnreadable(nil)
+        #expect(item.group == .ready && item.missingFiles == ["bad.mp3"])
     }
 
     @Test func undoingInAFinishedBookReopensIt() async throws {

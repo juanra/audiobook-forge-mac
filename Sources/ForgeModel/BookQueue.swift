@@ -132,10 +132,16 @@ public final class BookQueue {
     // MARK: Queue
 
     /// The book, when there is only one selected.
-    public var selected: BookItem? { selection.count == 1 ? selectedItems.first : nil }
+    /// The window asks for it all the time, so it must not look into the other books.
+    public var selected: BookItem? {
+        selection.count == 1 ? items.first { selection.contains($0.id) } : nil
+    }
     /// In the order of the list.
     public var selectedItems: [BookItem] {
-        BookItem.Group.allCases.flatMap(items(in:)).filter { selection.contains($0.id) }
+        let chosen = items.filter { selection.contains($0.id) }
+        guard chosen.count > 1 else { return chosen }
+        let groups = Dictionary(grouping: chosen, by: \.group)
+        return BookItem.Group.allCases.flatMap { groups[$0] ?? [] }
     }
 
     private func select(_ items: [BookItem]) { selection = Set(items.map(\.id)) }
