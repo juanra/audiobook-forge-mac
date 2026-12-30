@@ -76,8 +76,10 @@ private final class FakeReader: SpeechReading {
         let reader = FakeReader(names)
         let book = ChapterListening(item: item, reader: reader)
         let session = ListeningSession([book])
+        #expect(!session.hasNames)
         session.start(quietly: false)
         try await until { book.state == .ready }
+        #expect(session.hasNames && !book.hasCorrections)
         #expect(book.language?.identifier == "en_US")
         #expect(book.rows.map(\.current) == ["1", "2", "3"])
         #expect(book.rows.prefix(2).map(\.heard) == ["Chapter 1: The raid", "Chapter 2: Home"])
@@ -86,7 +88,7 @@ private final class FakeReader: SpeechReading {
         #expect(item.plan?.source == .fileNames && item.plan?.chapters[0].title == "1")
 
         book.rows[1].heard = "  Home again "
-        #expect(session.chosenCount == 2)
+        #expect(session.chosenCount == 2 && book.hasCorrections)
         library.undo.beginUndoGrouping()
         session.apply(library.undo)
         library.undo.endUndoGrouping()

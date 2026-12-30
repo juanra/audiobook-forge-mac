@@ -129,8 +129,8 @@ extension BookItem {
     var tint: Color {
         switch group {
         case .failed: .red
-        case .review: .orange
-        case .done: hasWarnings ? .orange : .green
+        case .review: .caution
+        case .done: hasWarnings ? .caution : .green
         default: .secondary
         }
     }
@@ -334,6 +334,7 @@ extension BookQueue.Notice {
         case .looseTracks: "Add the folder, not its files"
         case .cannotRead(let name): "Cannot open “\(name)”"
         case .listWithoutBook(let name): "“\(name)” does not match the book"
+        case .noBook(let name): "There is no book for “\(name)”"
         case .nameTaken(let name): "“\(name)” already exists"
         case .cannotRename(let name): "“\(name)” could not be renamed"
         case .damaged(1): "One book of the list could not be restored"
@@ -348,6 +349,8 @@ extension BookQueue.Notice {
         case .looseTracks: "The folder with the tracks becomes one book, in the right order."
         case .listWithoutBook:
             "Add the folder with its audio first, then choose it in Chapters from."
+        case .noBook:
+            "Choose a book that can be edited, or add the folder with its audio, and try again."
         case .damaged:
             "The saved details were damaged. Add the missing folders again. The other books are complete."
         case .nameTaken: "The file keeps its name. Write another one."
@@ -583,4 +586,9 @@ extension CoverSource {
         case .user: "Chosen by you"
         }
     }
+}
+
+extension ShapeStyle where Self == Color {
+    /// Orange that can be read as text on a light background too.
+    static var caution: Color { Color("Caution") }
 }

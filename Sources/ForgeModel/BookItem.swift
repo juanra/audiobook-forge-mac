@@ -127,6 +127,8 @@ public final class BookItem: Identifiable {
     var isOutdated = false
     /// Called when undoing or redoing changes this book.
     @ObservationIgnored var onRestore: (() -> Void)?
+    /// Undoing something in a book that has ended needs it back in editing.
+    @ObservationIgnored var onReopen: (() -> Void)?
     public internal(set) var phase = Phase.analysing(read: 0, total: 0)
     public internal(set) var plan: BookPlan?
     public internal(set) var analysisFailure: Failure?
@@ -700,7 +702,11 @@ public final class BookItem: Identifiable {
     private func registerRestore(of old: Snapshot, _ action: Action, _ undo: UndoManager?) {
         undo?.registerUndo(withTarget: self) { item in
             MainActor.assumeIsolated {
-                guard item.isEditable else { return }
+                if !item.isEditable { item.onReopen?() }
+                guard item.isEditable else {
+                    item.keepStep(old, action, undo)
+                    return
+                }
                 let current = item.snapshot
                 item.snapshot = old
                 item.lastEdit = nil
@@ -709,6 +715,19 @@ public final class BookItem: Identifiable {
             }
         }
         Self.name(action, undo)
+    }
+
+    /// A book that is being read or converted cannot change now, and the step must not be lost.
+    /// shortcut: only for undo, one that is redone meanwhile is lost; keep it if anybody misses it
+    private func keepStep(_ old: Snapshot, _ action: Action, _ undo: UndoManager?) {
+        onRestore?()
+        guard let undo, undo.isUndoing else { return }
+        // Registered now, it would be something to redo.
+        Task {
+            undo.beginUndoGrouping()
+            registerRestore(of: old, action, undo)
+            undo.endUndoGrouping()
+        }
     }
 
     static func name(_ action: Action, _ undo: UndoManager?) {

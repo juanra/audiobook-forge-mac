@@ -935,6 +935,46 @@ struct FakeSource: MetadataSource {
         #expect(queue.items.map(\.title) == ["Dune", "Ulysses"])
     }
 
+    @Test func undoingInAFinishedBookReopensIt() async throws {
+        let library = try Library()
+        try library.book("Dune")
+        let queue = try await library.queue()
+        queue.setDestination(library.output)
+        let item = queue.items[0]
+        library.group { item.setTag(\.genre, "Novel", library.undo) }
+        queue.convertReady()
+        try await until { !queue.isConverting }
+        #expect(item.group == .done)
+        library.undo.undo()
+        #expect(item.isEditable && item.plan?.tags.genre == nil)
+        library.undo.redo()
+        #expect(item.plan?.tags.genre == "Novel")
+    }
+
+    @Test func undoingWhileConvertingKeepsTheStep() async throws {
+        let library = try Library()
+        try library.book("Dune")
+        let queue = try await library.queue()
+        let item = queue.items[0]
+        library.group { item.setTag(\.genre, "Novel", library.undo) }
+        item.phase = .converting(fraction: 0, timeLeft: nil)
+        library.undo.undo()
+        #expect(item.plan?.tags.genre == "Novel")
+        try await until { library.undo.canUndo }
+        item.phase = .editing
+        library.undo.undo()
+        #expect(item.plan?.tags.genre == nil && !library.undo.canUndo)
+    }
+
+    @Test func aFileWithChaptersSaysThatItNeedsABook() async throws {
+        let library = try Library()
+        let queue = BookQueue(defaults: library.defaults)
+        let list = library.root.appending(path: "alone.m3u")
+        try Data("x.mp3".utf8).write(to: list)
+        await queue.add([list])
+        #expect(queue.notice == .noBook("alone.m3u"))
+    }
+
     @Test func removingFinishedBooksIsOneStep() async throws {
         let library = try Library()
         for name in ["Dune", "Emma"] { try library.book(name) }

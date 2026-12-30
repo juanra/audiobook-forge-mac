@@ -33,7 +33,7 @@ struct InspectorView: View {
                         }
                     }
                     HStack(alignment: .top, spacing: 12) {
-                        field("Genre", \.genre)
+                        field("Genre", \.genre, prompt: "Separate with ;")
                         field("Year", \.year).frame(width: 80)
                     }
                     field("Publisher", \.publisher)
@@ -60,11 +60,11 @@ struct InspectorView: View {
     /// To read and copy while it cannot be edited, and then only what there is.
     @ViewBuilder private func field(
         _ name: LocalizedStringKey,
-        _ tag: WritableKeyPath<BookTags, String?> & Sendable
+        _ tag: WritableKeyPath<BookTags, String?> & Sendable, prompt: LocalizedStringKey? = nil
     ) -> some View {
         if item.isEditable {
             Field(name) {
-                TextField(name, text: binding(tag), prompt: Text(verbatim: ""))
+                TextField(name, text: binding(tag), prompt: prompt.map { Text($0) } ?? Text(verbatim: ""))
                     .labelsHidden()
                     .textFieldStyle(.roundedBorder)
                     .focused($focused, equals: "\(tag)")
@@ -119,10 +119,15 @@ struct InspectorView: View {
 /// A plain title over its control.
 private struct Field<Control: View>: View {
     let name: LocalizedStringKey
+    /// VoiceOver needs it where the control does not say it.
+    let isSpoken: Bool
     let control: Control
 
-    init(_ name: LocalizedStringKey, @ViewBuilder control: () -> Control) {
+    init(
+        _ name: LocalizedStringKey, isSpoken: Bool = false, @ViewBuilder control: () -> Control
+    ) {
         self.name = name
+        self.isSpoken = isSpoken
         self.control = control()
     }
 
@@ -132,7 +137,7 @@ private struct Field<Control: View>: View {
                 .lineLimit(1)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
+                .accessibilityHidden(!isSpoken)
             control
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -157,11 +162,12 @@ private struct CoverEditor: View {
                 }
                 .help("Drop or paste a JPEG or PNG image here")
                 .contextMenu {
-                    Button("Paste Cover", systemImage: "photo") { state.pasteCover() }.disabled(
-                        !item.isEditable)
+                    if item.isEditable {
+                        Button("Paste Cover", systemImage: "photo") { state.pasteCover(into: item) }
+                    }
                 }
                 .focusable(item.isEditable)
-                .onPasteCommand(of: [.image, .fileURL]) { _ in state.pasteCover() }
+                .onPasteCommand(of: [.image, .fileURL]) { _ in state.pasteCover(into: item) }
             if let size = item.plan?.cover?.pixels {
                 VStack(spacing: 2) {
                     Text("\(size.width) × \(size.height) pixels").foregroundStyle(.secondary)
@@ -249,7 +255,7 @@ private struct OutputFields: View {
                 }
                 .disabled(!item.isEditable)
             }
-            Field("Folder") { folder }
+            Field("Folder", isSpoken: true) { folder }
             Field("Quality") {
                 QualityPicker(quality: quality).buttonSizing(.flexible)
                 if let plan = item.plan {
@@ -275,7 +281,7 @@ private struct OutputFields: View {
                 .disabled(!item.isEditable)
             }
             if item.outputExists, item.replacesExisting {
-                Field("Existing file") {
+                Field("Existing file", isSpoken: true) {
                     HStack {
                         Text("It will be replaced")
                         Spacer(minLength: 6)

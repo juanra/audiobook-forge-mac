@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the app signed with Developer ID, has Apple notarize it and leaves a
+# Runs the tests, builds the app signed with Developer ID, has Apple notarize it and leaves a
 # zip that opens on any Mac, and the appcast.xml with which the copies that are
 # out find it. It never touches the installed app and publishes nothing.
 #
@@ -31,6 +31,9 @@ if ! grep -q '[^[:space:]]' "$notes"; then
     echo "CHANGELOG.md says nothing about $version." >&2
     exit 1
 fi
+
+# Before anything is signed or sent to Apple.
+swift test
 
 # The copies that are out compare the build number, so the same one would never arrive.
 code=$(curl -sSL -o "$out/published.xml" -w '%{http_code}' "$repo/releases/latest/download/appcast.xml")

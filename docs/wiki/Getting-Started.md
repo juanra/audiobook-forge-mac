@@ -44,6 +44,6 @@ Select several and use the commands in the **Book** menu or with a right click: 
 
 ## When it ends
 
-A finished book can be dragged out of the window, shown in Finder or opened in Books with the buttons of the toolbar. **Edit Again** lets you change it.
+A finished book can be dragged out of the window, alone or with the others that are selected, shown in Finder or opened in Books with the buttons of the toolbar. **Edit Again** lets you change it, and so does undoing a change that you made in it. The file stays as it is until you convert the book again.
 
 The app can notify you when a long job ends while you are in another app. macOS asks for your permission the first time.

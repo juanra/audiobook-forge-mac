@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct MainView: View {
     @Bindable var state: AppState
     @Environment(\.undoManager) private var undoManager
+    @Environment(\.openWindow) private var openWindow
     @State private var isTargeted = false
     @AppStorage("showsInspector") private var showsInspector = true
 
@@ -67,6 +68,11 @@ struct MainView: View {
             ) { _ in
             } message: {
                 Text($0.message)
+            }
+            .onAppear {
+                state.showWindow = { openWindow(id: "main") }
+                state.notifier.showWindow = { openWindow(id: "main") }
+                state.updates.showNotes = { openWindow(id: WhatsNewView.id) }
             }
             .onChange(of: undoManager, initial: true) {
                 state.undo = undoManager

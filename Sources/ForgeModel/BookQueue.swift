@@ -9,6 +9,8 @@ public final class BookQueue {
         case nothingFound([String])
         /// A playlist or cue sheet was added, and no book in the list has its files.
         case listWithoutBook(String)
+        /// A file with chapters was added, and there is no book that could take them.
+        case noBook(String)
         /// Loose tracks were added instead of the folder that holds them.
         case looseTracks
         case cannotRead(String)
@@ -216,7 +218,11 @@ public final class BookQueue {
         let item =
             items.first { $0.source.standardizedFileURL.path == folder && $0.isEditable }
             ?? selected
-        guard let item, item.isEditable, (try? item.useList(url, undo)) != nil else {
+        guard let item, item.isEditable else {
+            notice = .noBook(url.lastPathComponent)
+            return
+        }
+        guard (try? item.useList(url, undo)) != nil else {
             notice = .listWithoutBook(url.lastPathComponent)
             return
         }
@@ -254,6 +260,9 @@ public final class BookQueue {
             // Undoing something in a book that is out of sight would go unnoticed.
             item.onRestore = { [weak self, weak item] in
                 if let self, let item { select([item]) }
+            }
+            item.onReopen = { [weak self, weak item] in
+                if let self, let item { reopen(item) }
             }
         }
         items.insert(contentsOf: new, at: min(index, items.count))
@@ -1262,7 +1271,11 @@ public final class BookQueue {
             history.add(signatures)
             item.ended = .now
             item.isOutdated = original != nil && !leftOriginal
-            if item.isOutdated { item.moveOriginal(to: output) }
+            if item.isOutdated {
+                item.moveOriginal(to: output)
+                // Its edits are in the file now, and undoing them would do nothing.
+                undo?.removeAllActions(withTarget: item)
+            }
             item.withdrawOriginalApproval()
             item.phase = .done(
                 BookItem.Outcome(

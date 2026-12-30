@@ -8,6 +8,7 @@ struct ListeningSheet: View {
     let state: AppState
     @Bindable var session: ListeningSession
     @Environment(\.dismiss) private var dismiss
+    @State private var isLeaving = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -38,8 +39,16 @@ struct ListeningSheet: View {
             Divider()
             HStack {
                 Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
+                Button("Cancel", role: .cancel) {
+                    if session.hasNames { isLeaving = true } else { dismiss() }
+                }
+                .keyboardShortcut(.cancelAction)
+                .confirmationDialog("Discard the names that were heard?", isPresented: $isLeaving) {
+                    Button("Discard Names", role: .destructive) { dismiss() }
+                    Button("Keep Reviewing", role: .cancel) {}
+                } message: {
+                    Text("The names and your corrections have not been used in the book.")
+                }
                 Button("Use \(session.chosenCount) Names") {
                     session.apply(state.undo)
                     dismiss()
@@ -86,6 +95,8 @@ private struct ListeningView: View {
     @State private var isChoosing = false
     @State private var isUseless = false
     @State private var error: ListError?
+    /// The one that waits for an answer, because the corrections would be lost.
+    @State private var otherLanguage: Locale?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -97,6 +108,16 @@ private struct ListeningView: View {
                     }
                 }
                 .fixedSize()
+                .confirmationDialog(
+                    "Listen again in another language?",
+                    isPresented: Binding(
+                        get: { otherLanguage != nil }, set: { if !$0 { otherLanguage = nil } }),
+                    presenting: otherLanguage
+                ) { language in
+                    Button("Listen Again", role: .destructive) { book.use(language) }
+                } message: { _ in
+                    Text("Your corrections to the names will be lost.")
+                }
             }
             if book.state == .ready { contentsMenu }
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -189,7 +210,11 @@ private struct ListeningView: View {
             get: { book.language?.identifier },
             set: { id in
                 if let language = languages.first(where: { $0.identifier == id }) {
-                    book.use(language)
+                    if book.hasCorrections, language != book.language {
+                        otherLanguage = language
+                    } else {
+                        book.use(language)
+                    }
                 }
             })
     }
@@ -252,7 +277,7 @@ private struct ListeningView: View {
             }
             .width(26)
             .alignment(.trailing)
-            TableColumn(Text("")) { $row in play(row) }.width(18)
+            TableColumn(Text("").accessibilityLabel("Play")) { $row in play(row) }.width(18)
             TableColumn("Now") { $row in
                 Text(row.current).lineLimit(1).foregroundStyle(.secondary).help(row.current)
             }
@@ -265,7 +290,7 @@ private struct ListeningView: View {
                             ? Text("Nothing was heard")
                             : book.usedContents == nil ? Text("Not sure") : Text("Not in the contents")
                         Label { why } icon: { Image(systemName: "questionmark.circle") }
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(.caution)
                             .fixedSize()
                     }
                     if let transcript = row.transcript {

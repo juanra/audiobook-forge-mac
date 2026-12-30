@@ -6,6 +6,8 @@ import SwiftUI
 struct MessageList: View {
     let state: AppState
     let item: BookItem
+    @AppStorage("settingsPane") private var pane = SettingsPane.general
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         switch item.phase {
@@ -147,7 +149,12 @@ struct MessageList: View {
             Message(
                 .warning, Text("“\(name)” cannot be used as a file name"),
                 detail: Text("Write another name, or change how files are named in Settings.")
-            ) {}
+            ) {
+                Button("Settings…") {
+                    pane = .files
+                    openSettings()
+                }
+            }
         case .sameNameAsAnother(let name):
             Message(
                 .warning, Text("Another book in the list is also “\(name)”"),
@@ -263,7 +270,7 @@ struct Message<Actions: View, Footer: View>: View {
         var tint: Color {
             switch self {
             case .note: .secondary
-            case .warning: .orange
+            case .warning: .caution
             case .failure: .red
             }
         }

@@ -192,6 +192,8 @@ final class AppState {
     /// A chapter whose name has to be edited, asked from the menu bar.
     var renamed: PlannedChapter.ID?
     @ObservationIgnored var undo: UndoManager?
+    /// It may be closed, and what a menu opens would not be seen.
+    @ObservationIgnored var showWindow: () -> Void = {}
     @ObservationIgnored private var restoring: Task<Void, Never>?
 
     init() {
@@ -226,7 +228,7 @@ final class AppState {
     /// Take the chapters of the selected book from a file of any kind.
     func useFile(_ url: URL) {
         guard let item, item.isEditable, item.plan != nil else {
-            queue.notice = .listWithoutBook(url.lastPathComponent)
+            queue.notice = .noBook(url.lastPathComponent)
             return
         }
         do {
@@ -247,6 +249,7 @@ final class AppState {
     func startSearch(_ books: [BookItem]) {
         let books = books.filter { $0.isEditable && $0.plan != nil }
         guard !books.isEmpty else { return }
+        showWindow()
         let session = SearchSession(books.map(queue.search))
         search = session
         session.start()
@@ -259,6 +262,7 @@ final class AppState {
     func listenForNames(_ books: [BookItem]) {
         let books = books.filter(ListeningSession.canListen)
         guard !books.isEmpty else { return }
+        showWindow()
         listener.stop()
         epubs.refresh()
         let session = ListeningSession(
@@ -280,8 +284,10 @@ final class AppState {
         }
     }
 
-    func pasteCover() {
-        guard let item, item.isEditable else { return }
+    func pasteCover(into item: BookItem) {
+        guard item.isEditable else { return }
+        // It may not be the one on screen, and its new cover has to be seen.
+        queue.selection = [item.id]
         isCoverRejected = !(Pasteboard.image.map { item.setCover($0, undo) } ?? false)
     }
 

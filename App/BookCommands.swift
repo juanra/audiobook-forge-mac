@@ -12,52 +12,73 @@ struct BookCommands: View {
     private var outputs: [URL] { books.compactMap(\.finishedOutput) }
 
     var body: some View {
-        WorkButton(queue: queue, books: books)
-        Button("Search Online…", systemImage: "globe") { state.startSearch(books) }
-            .keyboardShortcut(hasShortcuts ? .init("f", modifiers: [.command, .shift]) : nil)
-            .disabled(!state.canSearch(books))
-        Button("Listen for the Names…", systemImage: "ear") { state.listenForNames(books) }
-            .disabled(!state.canListen(books))
-        Button("Join as One Book…", systemImage: "arrow.triangle.merge") {
-            state.joining = JoinRequest(books: books)
+        offer(books.contains { $0.group == .ready }) { WorkButton(queue: queue, books: books) }
+        offer(state.canSearch(books)) {
+            Button("Search Online…", systemImage: "globe") { state.startSearch(books) }
+                .keyboardShortcut(hasShortcuts ? .init("f", modifiers: [.command, .shift]) : nil)
         }
-        .disabled(!queue.canJoin(books))
-        TemplateMenu(state: state, books: books)
-        Button("Replace Existing Files", systemImage: "doc.badge.arrow.up") {
-            queue.replaceExisting(books, state.undo)
+        offer(state.canListen(books)) {
+            Button("Listen for the Names…", systemImage: "ear") { state.listenForNames(books) }
         }
-        .disabled(queue.existing(in: books).isEmpty)
-        Button("Paste Cover", systemImage: "photo") { state.pasteCover() }
-            .keyboardShortcut(hasShortcuts ? .init("v", modifiers: [.command, .option]) : nil)
-            .disabled(books.count != 1 || books[0].isEditable != true || books[0].plan == nil)
-        Divider()
-        Button("Read Again", systemImage: "arrow.clockwise") {
-            for book in books { queue.analyseAgain(book, state.undo) }
+        offer(queue.canJoin(books)) {
+            Button("Join as One Book…", systemImage: "arrow.triangle.merge") {
+                state.showWindow()
+                state.joining = JoinRequest(books: books)
+            }
         }
-        .disabled(books.isEmpty || !books.allSatisfy { $0.phase == .editing })
-        Button("Edit Again", systemImage: "pencil") {
-            for book in books { queue.reopen(book, state.undo) }
+        offer(books.contains(where: \.isEditable)) { TemplateMenu(state: state, books: books) }
+        offer(!queue.existing(in: books).isEmpty) {
+            Button("Replace Existing Files", systemImage: "doc.badge.arrow.up") {
+                queue.replaceExisting(books, state.undo)
+            }
         }
-        .disabled(!books.contains(where: \.hasEnded))
-        Divider()
-        Button("Show in Finder", systemImage: "folder") {
-            NSWorkspace.shared.activateFileViewerSelecting(outputs)
+        offer(books.count == 1 && books[0].isEditable) {
+            Button("Paste Cover", systemImage: "photo") { state.pasteCover(into: books[0]) }
+                .keyboardShortcut(hasShortcuts ? .init("v", modifiers: [.command, .option]) : nil)
         }
-        .keyboardShortcut(hasShortcuts ? .init("r", modifiers: [.command, .shift]) : nil)
-        .disabled(outputs.isEmpty)
-        Button("Open in Books", systemImage: "book") { state.openInBooks(outputs) }
-            .disabled(outputs.isEmpty)
-        if !hasShortcuts {
-            // In the menu bar it is the one in Edit.
-            Button("Copy", systemImage: "doc.on.doc") { Pasteboard.copy(outputs) }
-                .disabled(outputs.isEmpty)
+        Section {
+            offer(!books.isEmpty && books.allSatisfy { $0.phase == .editing }) {
+                Button("Read Again", systemImage: "arrow.clockwise") {
+                    for book in books { queue.analyseAgain(book, state.undo) }
+                }
+            }
+            offer(books.contains(where: \.hasEnded)) {
+                Button("Edit Again", systemImage: "pencil") {
+                    for book in books { queue.reopen(book, state.undo) }
+                }
+            }
         }
-        Button("Save Report…", systemImage: "doc.text") { state.report = ReportFile(books) }
-            .disabled(books.isEmpty)
-        Divider()
-        // Delete does it in the list. With Command it would also act from a text field.
-        Button("Remove from List", systemImage: "minus.circle") { queue.remove(books, state.undo) }
-            .disabled(books.isEmpty || books.allSatisfy(queue.isBusy))
+        Section {
+            offer(!outputs.isEmpty) {
+                Button("Show in Finder", systemImage: "folder") {
+                    NSWorkspace.shared.activateFileViewerSelecting(outputs)
+                }
+                .keyboardShortcut(hasShortcuts ? .init("r", modifiers: [.command, .shift]) : nil)
+                Button("Open in Books", systemImage: "book") { state.openInBooks(outputs) }
+                if !hasShortcuts {
+                    // In the menu bar it is the one in Edit.
+                    Button("Copy", systemImage: "doc.on.doc") { Pasteboard.copy(outputs) }
+                }
+            }
+            offer(!books.isEmpty) {
+                Button("Save Report…", systemImage: "doc.text") { state.report = ReportFile(books) }
+            }
+        }
+        Section {
+            // Delete does it in the list. With Command it would also act from a text field.
+            offer(!books.allSatisfy(queue.isBusy)) {
+                Button("Remove from List", systemImage: "minus.circle") {
+                    queue.remove(books, state.undo)
+                }
+            }
+        }
+    }
+
+    /// The menu bar dims what cannot be done, so that it can be found. The other one leaves it out.
+    @ViewBuilder private func offer(
+        _ isPossible: Bool, @ViewBuilder _ command: () -> some View
+    ) -> some View {
+        if isPossible || hasShortcuts { command().disabled(!isPossible) }
     }
 }
 

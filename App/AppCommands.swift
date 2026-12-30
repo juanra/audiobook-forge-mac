@@ -19,6 +19,7 @@ struct AppCommands: Commands {
             Button("Add Folders…", systemImage: "plus") { state.isAdding = true }
                 .keyboardShortcut("o")
             Button("Books in the Library…", systemImage: "books.vertical") {
+                state.showWindow()
                 state.isShowingLibrary = true
             }
             .disabled(state.library.name == nil)
@@ -33,6 +34,7 @@ struct AppCommands: Commands {
         }
         CommandGroup(after: .textEditing) {
             Button("Find a Book", systemImage: "magnifyingglass") {
+                state.showWindow()
                 state.columns = .all
                 state.isSearchingList = true
             }

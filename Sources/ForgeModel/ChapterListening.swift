@@ -79,6 +79,9 @@ public final class ChapterListening {
 
     public var chosen: [Row] { rows.filter { $0.isUsed && !Self.clean($0.heard).isEmpty } }
 
+    /// Names that the user wrote, which listening again would lose.
+    public var hasCorrections: Bool { rows.contains { $0.heard != $0.offered } }
+
     private static func clean(_ name: String) -> String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -146,6 +149,10 @@ public final class ChapterListening {
         let task = Task {
             await previous?.value
             guard !Task.isCancelled else { return }
+            // It can take long, and must not be cut short by the Mac going to sleep on its own.
+            let activity = ProcessInfo.processInfo.beginActivity(
+                options: [.userInitiated, .idleSystemSleepDisabled], reason: "Listening to a book")
+            defer { ProcessInfo.processInfo.endActivity(activity) }
             await job()
             if !Task.isCancelled { onEnd?() }
         }
@@ -318,6 +325,9 @@ public final class ListeningSession: Identifiable {
     public var isGroup: Bool { books.count > 1 }
     /// In all the books.
     public var chosenCount: Int { books.reduce(0) { $0 + $1.chosen.count } }
+
+    /// Closing would lose names that took a while to hear.
+    public var hasNames: Bool { books.contains { $0.rows.contains { !$0.heard.isEmpty } } }
 
     public static func canListen(to item: BookItem) -> Bool {
         item.isEditable && !item.isMissing && (item.plan?.includedChapters.count ?? 0) > 1

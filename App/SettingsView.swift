@@ -463,7 +463,7 @@ private struct FilesPane: View {
             LabeledContent("Folder") {
                 HStack {
                     FolderName(url: queue.destination)
-                    Button("Choose…") { isChoosing = true }
+                    Button("Choose…") { isChoosing = true }.spoken("Choose…", "Folder")
                 }
             }
             .setting(.folder)
@@ -510,7 +510,9 @@ private struct FilesPane: View {
                 LabeledContent {
                     HStack {
                         Button("Edit…") { edited = template }
+                            .spoken("Edit…", template.title)
                         Button("Delete…") { deleted = template }
+                            .spoken("Delete…", template.title)
                     }
                 } label: {
                     Text(verbatim: template.title)
@@ -541,10 +543,12 @@ private struct FilesPane: View {
                             Text(verbatim: name).lineLimit(1)
                         }
                         Button("Do Not Use") { state.library.turnOff() }
+                            .spoken("Do Not Use", "Library folder")
                     } else {
                         Text("None").foregroundStyle(.secondary)
                     }
                     Button("Choose…") { isChoosingLibrary = true }
+                        .spoken("Choose…", "Library folder")
                 }
             } label: {
                 Text("Library folder")
@@ -555,7 +559,10 @@ private struct FilesPane: View {
         .fileImporter(isPresented: $isChoosingLibrary, allowedContentTypes: [.folder]) {
             if case .success(let url) = $0 { cannotKeepLibrary = !state.library.choose(url) }
         }
-        .alert("This folder cannot be used", isPresented: $cannotKeepLibrary) {}
+        .alert("This folder cannot be used", isPresented: $cannotKeepLibrary) {
+        } message: {
+            FolderAdvice()
+        }
         .sheet(item: $edited) { TemplateEditor(queue: queue, template: $0) }
         .confirmationDialog(
             "Delete the template “\(deleted?.title ?? "")”?",
@@ -624,7 +631,7 @@ private struct ConversionPane: View {
 private struct SearchPane: View {
     @Bindable var preferences: Preferences
     @State private var cacheSize = 0
-    @State private var cannotClear = false
+    @State private var clearError: (any Error)?
 
     var body: some View {
         Section {
@@ -706,11 +713,18 @@ private struct SearchPane: View {
             preferences.cache.removeExpired()
             cacheSize = preferences.cache.size
         }
-        .alert("The saved results could not be deleted", isPresented: $cannotClear) {}
+        .alert(
+            "The saved results could not be deleted",
+            isPresented: Binding(get: { clearError != nil }, set: { if !$0 { clearError = nil } }),
+            presenting: clearError
+        ) { _ in
+        } message: {
+            Text($0.localizedDescription)
+        }
     }
 
     private func clear() {
-        do { try preferences.cache.clear() } catch { cannotClear = true }
+        do { try preferences.cache.clear() } catch { clearError = error }
         cacheSize = preferences.cache.size
     }
 }
@@ -757,10 +771,11 @@ private struct ChaptersPane: View {
                     if let name = epubs.name {
                         Text(verbatim: name).lineLimit(1)
                         Button("Do Not Use") { epubs.turnOff() }
+                            .spoken("Do Not Use", "EPUB folder")
                     } else {
                         Text("None").foregroundStyle(.secondary)
                     }
-                    Button("Choose…") { isChoosing = true }
+                    Button("Choose…") { isChoosing = true }.spoken("Choose…", "EPUB folder")
                 }
             } label: {
                 Text("EPUB folder")
@@ -773,7 +788,10 @@ private struct ChaptersPane: View {
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.folder]) {
             if case .success(let url) = $0 { cannotKeep = !epubs.choose(url) }
         }
-        .alert("This folder cannot be used", isPresented: $cannotKeep) {}
+        .alert("This folder cannot be used", isPresented: $cannotKeep) {
+        } message: {
+            FolderAdvice()
+        }
         Section {
             TextField(text: $preferences.coverNames) {
                 Text("Cover image names")
@@ -794,6 +812,28 @@ struct QualityPicker: View {
             ForEach(ConversionQuality.allCases, id: \.self) { Text($0.name).tag($0) }
         }
         .labelsHidden()
+    }
+}
+
+private struct FolderAdvice: View {
+    var body: some View {
+        Text(
+            "The app could not keep access to it. Choose another folder, or check its permissions in Finder."
+        )
+    }
+}
+
+extension View {
+    /// Several buttons with the same title sound alike. It starts with the title, which is what is
+    /// said to Voice Control.
+    fileprivate func spoken(_ title: LocalizedStringResource, _ subject: LocalizedStringResource)
+        -> some View
+    {
+        spoken(title, String(localized: subject))
+    }
+
+    fileprivate func spoken(_ title: LocalizedStringResource, _ subject: String) -> some View {
+        accessibilityLabel(Text(verbatim: "\(String(localized: title)) \(subject)"))
     }
 }
 

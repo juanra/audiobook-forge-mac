@@ -1,3 +1,4 @@
+import Accessibility
 import AppKit
 import ForgeModel
 import UserNotifications
@@ -8,6 +9,8 @@ final class Notifier: NSObject {
     enum Permission { case unknown, notAsked, denied, allowed }
 
     private(set) var permission = Permission.unknown
+    /// It may be closed or in the Dock.
+    @ObservationIgnored var showWindow: () -> Void = {}
     @ObservationIgnored private let preferences: Preferences
     @ObservationIgnored private let center = UNUserNotificationCenter.current()
 
@@ -55,7 +58,14 @@ final class Notifier: NSObject {
     }
 
     private func send(_ id: String, _ title: LocalizedStringResource, _ text: String) {
-        guard isOn, !NSApp.isActive else { return }
+        guard !NSApp.isActive else {
+            // The window says it, but VoiceOver only reads what it is on.
+            var words = AttributedString("\(String(localized: title)). \(text)")
+            words.accessibilitySpeechAnnouncementPriority = .high
+            AccessibilityNotification.Announcement(words).post()
+            return
+        }
+        guard isOn else { return }
         let content = UNMutableNotificationContent()
         content.title = String(localized: title)
         content.body = text
@@ -74,11 +84,6 @@ final class Notifier: NSObject {
         NSWorkspace.shared.open(url)
     }
 
-    private func showWindow() {
-        NSApp.activate()
-        // It may be closed or in the Dock.
-        NSApp.windows.first { $0.identifier?.rawValue == "main" }?.makeKeyAndOrderFront(nil)
-    }
 }
 
 extension Notifier: UNUserNotificationCenterDelegate {
@@ -86,7 +91,10 @@ extension Notifier: UNUserNotificationCenterDelegate {
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        Task { @MainActor in self.showWindow() }
+        Task { @MainActor in
+            NSApp.activate()
+            self.showWindow()
+        }
         completionHandler()
     }
 }

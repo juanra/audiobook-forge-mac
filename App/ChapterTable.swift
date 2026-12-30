@@ -42,13 +42,15 @@ struct ChapterTable: View {
             }
             .width(26)
             .alignment(.trailing)
-            TableColumn(Text("")) { line in PlayButton(state: state, item: item, line: line) }
+            TableColumn(Text("").accessibilityLabel("Play")) { line in PlayButton(state: state, item: item, line: line) }
                 .width(18)
             TableColumn("Chapter") { line in
                 HStack(spacing: 6) {
                     if !line.isReadable {
                         Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(
+                                state.selectedChapters.contains(line.id)
+                                    ? AnyShapeStyle(.primary) : AnyShapeStyle(.caution))
                             .accessibilityLabel("Cannot be read")
                             .help("Cannot be read")
                     }
@@ -165,27 +167,30 @@ struct ChapterTable: View {
             }
             Divider()
             Button("Copy", systemImage: "doc.on.doc") { Pasteboard.copy(item.chapterText(ids)) }
-            Button("Rename", systemImage: "pencil") {
-                focused = lines.first { ids.contains($0.id) }?.id
+            if item.isEditable {
+                Button("Rename", systemImage: "pencil") {
+                    focused = lines.first { ids.contains($0.id) }?.id
+                }
+                let excludes = item.includesAny(of: ids)
+                Button(
+                    excludes ? "Exclude" : "Include",
+                    systemImage: excludes ? "minus.circle" : "checkmark.circle"
+                ) {
+                    item.toggleIncluded(ids, state.undo)
+                }
             }
-            .disabled(!item.isEditable)
-            let excludes = item.includesAny(of: ids)
-            Button(
-                excludes ? "Exclude" : "Include",
-                systemImage: excludes ? "minus.circle" : "checkmark.circle"
-            ) {
-                item.toggleIncluded(ids, state.undo)
+            Section {
+                if item.canMoveChapters(ids, up: true) {
+                    Button("Move Up", systemImage: "arrow.up") {
+                        item.moveChapters(ids, up: true, state.undo)
+                    }
+                }
+                if item.canMoveChapters(ids, up: false) {
+                    Button("Move Down", systemImage: "arrow.down") {
+                        item.moveChapters(ids, up: false, state.undo)
+                    }
+                }
             }
-            .disabled(!item.isEditable)
-            Divider()
-            Button("Move Up", systemImage: "arrow.up") {
-                item.moveChapters(ids, up: true, state.undo)
-            }
-            .disabled(!item.canMoveChapters(ids, up: true))
-            Button("Move Down", systemImage: "arrow.down") {
-                item.moveChapters(ids, up: false, state.undo)
-            }
-            .disabled(!item.canMoveChapters(ids, up: false))
         }
     }
 }
