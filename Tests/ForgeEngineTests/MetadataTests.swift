@@ -285,6 +285,8 @@ private func plan(chapters: [Double], narrator: String? = nil) -> BookPlan {
         let book = try await book()
         var plan = plan(chapters: [60], narrator: "Local")
         plan.apply(book, fields: [.author, .description])
+        #expect(plan.tags.asin == nil && plan.tags.isbn == nil)
+        plan.apply(book, fields: [.asin])
         #expect(plan.tags.artist == "Ann Author, Bob Writer")
         #expect(plan.tags.title == "Local: Title (Unabridged)")
         #expect(plan.tags.composer == "Local")
@@ -297,10 +299,10 @@ private func plan(chapters: [Double], narrator: String? = nil) -> BookPlan {
         // Without one, the same book keeps it and another edition does not.
         var other = book
         other.isbn = nil
-        plan.apply(other, fields: [.title])
+        plan.apply(other, fields: [.asin])
         #expect(plan.tags.isbn == "9780000000002")
         other.id = "B000000002"
-        plan.apply(other, fields: [.title])
+        plan.apply(other, fields: [.asin])
         #expect(plan.tags.asin == "B000000002" && plan.tags.isbn == nil)
     }
 

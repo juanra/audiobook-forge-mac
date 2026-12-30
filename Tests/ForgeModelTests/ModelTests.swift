@@ -651,6 +651,7 @@ struct FakeSource: MetadataSource {
     var unknown: String?
     var lists: [String: ChapterList]?
     var isbn: String?
+    var chapterError: MetadataError?
 
     func search(_ query: MetadataQuery) async throws -> SearchResults {
         if let error { throw error }
@@ -670,6 +671,7 @@ struct FakeSource: MetadataSource {
     }
 
     func chapters(id: String) async throws -> ChapterList {
+        if let chapterError { throw chapterError }
         if let lists {
             guard let list = lists[id] else { throw MetadataError.notFound(id: id) }
             return list
@@ -697,7 +699,7 @@ struct FakeSource: MetadataSource {
         try await until { search.coverState == .ready && search.chapterState == .ready }
         #expect(search.candidates.count == 2)
         // The book already has a title, so it is not chosen by default.
-        #expect(search.fields == [.author, .narrator, .series, .year])
+        #expect(search.fields == [.author, .narrator, .series, .year, .asin])
         #expect(search.takesCover)
         #expect(search.chapterChoice == .keep)
         #expect(search.chapterChoices == [.keep, .names])
@@ -753,6 +755,108 @@ struct FakeSource: MetadataSource {
         near.search()
         try await until { near.state == .results }
         #expect(near.selected?.book.title == "Dune: a novel")
+    }
+
+    @Test func showsTheLengthThatItCompares() async throws {
+        let library = try Library()
+        try library.book("Dune")
+        let item = try await library.queue().items[0]
+        var book = try await FakeSource().book(id: "A")
+        // Hours off, as the catalogue sometimes is, with chapters that add up.
+        book.duration = 9 * 3600
+        let search = MetadataSearch(item: item) { [book] _ in FakeSource(books: [book]) }
+        search.search()
+        try await until { search.chapterState == .ready }
+        let found = try #require(search.selected)
+        #expect(found.hasSameDuration == true)
+        #expect(abs(try #require(found.duration) - 2) < 1)
+
+        // One that is not out yet says nothing.
+        book.duration = nil
+        let empty = ChapterList(
+            chapters: [.init(title: "Uno", duration: 0)], isAccurate: false)
+        let early = MetadataSearch(item: item) { [book] _ in
+            FakeSource(books: [book], lists: ["A": empty])
+        }
+        early.search()
+        try await until { early.state == .results }
+        #expect(early.candidates.first?.duration == nil)
+    }
+
+    @Test func offersOnlyWhatIsDifferent() async throws {
+        let library = try Library()
+        try library.book("Dune")
+        let item = try await library.queue().items[0]
+        let isbn = "9780000000002"
+        func look(_ isbn: String?) async throws -> MetadataSearch {
+            let search = MetadataSearch(item: item) { _ in FakeSource(isbn: isbn) }
+            search.search()
+            // Not while the cover may still change what is taken.
+            try await until { search.coverState == .loading }
+            search.fields = [.author]
+            #expect(!search.hasChoice)
+            try await until { search.coverState == .ready && search.chapterState == .ready }
+            #expect(search.hasChoice)
+            return search
+        }
+        let first = try await look(nil)
+        #expect(first.changes.map(\.field) == [.title, .author, .narrator, .series, .year, .asin])
+        #expect(first.sameFields.isEmpty && !first.hasSameCover && !first.hasSameNames)
+        first.fields = Set(first.changes.map(\.field))
+        first.takesCover = true
+        first.chapterChoice = .names
+        library.group { first.apply(library.undo) }
+
+        let second = MetadataSearch(item: item) { _ in FakeSource(isbn: isbn) }
+        second.title = "Dune"
+        second.search()
+        try await until { second.coverState == .ready && second.chapterState == .ready }
+        // Only the ISBN was not known before.
+        #expect(second.changes.map(\.field) == [.asin])
+        #expect(second.fields == [.asin])
+        #expect(second.sameFields == [.title, .author, .narrator, .series, .year])
+        #expect(second.hasSameCover && second.hasSameNames)
+        #expect(second.chapterChoices == [.keep])
+        #expect(second.chapterRows.count == 2)
+        library.group { second.apply(library.undo) }
+        #expect(item.plan?.tags.isbn == isbn)
+        #expect(second.changes.isEmpty)
+    }
+
+    @Test func searchesAgainInAnotherRegion() async throws {
+        let library = try Library()
+        try library.book("Dune")
+        let item = try await library.queue().items[0]
+        let books = [try await FakeSource().book(id: "S")]
+        let search = MetadataSearch(item: item) { region in
+            region == .es ? FakeSource(books: books) : FakeSource()
+        }
+        // Nothing was asked for yet.
+        search.change(to: .uk)
+        #expect(search.state == .idle)
+        search.search()
+        await search.finish()
+        search.change(to: .es)
+        #expect(search.candidates.isEmpty && search.selection == nil)
+        try await until { search.state == .results }
+        #expect(search.candidates.map(\.id) == ["S"])
+        search.title = ""
+        search.author = ""
+        search.change(to: .us)
+        #expect(search.state == .idle && search.candidates.isEmpty)
+    }
+
+    @Test(arguments: [(MetadataError.offline, true), (.notFound(id: "A"), false)])
+    func tellsAFailureFromABookWithoutChapters(error: MetadataError, hasFailed: Bool) async throws {
+        let library = try Library()
+        try library.book("Dune")
+        let item = try await library.queue().items[0]
+        let search = MetadataSearch(item: item) { _ in FakeSource(chapterError: error) }
+        search.search()
+        try await until { search.state == .results }
+        search.select("A")
+        try await until { search.chapterState != .loading }
+        #expect(search.chapterState == (hasFailed ? .failed : .missing))
     }
 
     @Test func showsWhyASearchFailed() async throws {

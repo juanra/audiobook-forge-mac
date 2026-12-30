@@ -12,7 +12,11 @@ To search only when you ask, set **Details** to **On Demand** in Settings > Sear
 
 Choose **Search Online…** (the globe, or ⇧⌘F). You can type a title, an author, an ASIN or a link to the book in Audible.
 
-Each result shows its narrator and length, so you can tell editions apart. Tick what you want to take: details, cover, chapters. With several books selected, they are searched one after another and you confirm each one.
+Each result shows its narrator and length, so you can tell editions apart. The length is the one of its chapters when they are known, because the one that the catalogue gives can be hours off.
+
+Below, **Now** is what your book has and **New** what the catalogue has. Only what differs can be ticked, and what your book lacks is ticked already. The ASIN is one more detail, and brings the ISBN with it. Chapters are kept unless you choose the new names or times.
+
+With several books selected, they are searched one after another and you confirm each one.
 
 If a book is not found, try a shorter title or another **region**.
 

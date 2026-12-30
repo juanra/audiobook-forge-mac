@@ -87,6 +87,10 @@ What was decided while building the app, and why. The guide for using it is the
   141 were right and 18 needed a small correction. 36 were marked as not sure, mostly credits.
   "Select All" above the names ticks or unticks every one that has a name, also the not sure
   ones, so that names a book already has can be replaced in one go.
+- Search Online compares what the book has with what the catalogue has, in the same order for
+  the cover, the details and the chapters, and only offers what differs. The ASIN is a detail
+  of its own: it used to be written with any other one, without saying so. The sheet takes
+  most of the window, because the system opens it as narrow as it can be.
 - The names that are heard can be written as in a table of contents: that of the EPUB in the
   folder of the book, of one with the same title and author in the EPUB folder of Settings, of
   a file, or pasted. What is heard says which chapter each name goes to, by its number and how

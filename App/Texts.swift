@@ -391,7 +391,7 @@ extension MetadataError {
 }
 
 extension MetadataField {
-    var name: LocalizedStringKey {
+    var name: LocalizedStringResource {
         switch self {
         case .title: "Title"
         case .author: "Author"
@@ -401,6 +401,7 @@ extension MetadataField {
         case .year: "Year"
         case .description: "Description"
         case .publisher: "Publisher"
+        case .asin: "ASIN"
         }
     }
 }
@@ -452,9 +453,9 @@ extension ChapterListening {
 extension MetadataSearch.ChapterChoice {
     var name: LocalizedStringResource {
         switch self {
-        case .keep: "Keep mine"
-        case .names: "Use the names"
-        case .marks: "Use the names and times"
+        case .keep: "Keep my chapters"
+        case .names: "Use the new names"
+        case .marks: "Use the new names and times"
         }
     }
 }

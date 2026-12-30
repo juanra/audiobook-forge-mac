@@ -17,6 +17,8 @@ public final class MetadataSearch {
         case loading
         case ready
         case failed
+        /// The catalogue does not have it.
+        case missing
     }
 
     /// What to do with the chapters of the book. Always the user's decision.
@@ -26,6 +28,15 @@ public final class MetadataSearch {
         case names
         /// The catalogue's chapters, with their names and times.
         case marks
+    }
+
+    /// A detail that is not the same in the book and in the catalogue.
+    public struct FieldRow: Identifiable {
+        public let field: MetadataField
+        public let current: String?
+        public let proposed: String
+
+        public var id: MetadataField { field }
     }
 
     /// A chapter of the book next to the one the catalogue has in its place.
@@ -43,7 +54,7 @@ public final class MetadataSearch {
     public let item: BookItem
     public var title: String
     public var author: String
-    public var region: AudnexusSource.Region
+    public private(set) var region: AudnexusSource.Region
     public private(set) var state = State.idle
     /// In the order the user asked for. Until then, the likeliest first.
     public var candidates: [MatchCandidate] { order.isEmpty ? found : found.sorted(using: order) }
@@ -96,7 +107,61 @@ public final class MetadataSearch {
     public var selected: MatchCandidate? { candidates.first { $0.id == selection } }
     public var canSearch: Bool { !title.isEmpty || !author.isEmpty }
     public var hasChoice: Bool {
-        selected != nil && (!fields.isEmpty || takesCover || chosenChapters != nil)
+        // Until the cover arrives, it is not known whether it is taken.
+        selected != nil && coverState != .loading
+            && (!fields.isEmpty || takesCover || chosenChapters != nil)
+    }
+
+    /// What was found in another region is of no use in this one.
+    public func change(to region: AudnexusSource.Region) {
+        guard region != self.region else { return }
+        self.region = region
+        guard state != .idle else { return }
+        if canSearch {
+            search()
+        } else {
+            work?.cancel()
+            clear()
+            state = .idle
+        }
+    }
+
+    /// The details worth choosing.
+    public var changes: [FieldRow] {
+        guard let book = selected?.book, let tags = item.plan?.tags else { return [] }
+        return MetadataField.allCases.compactMap { field in
+            guard let new = Self.value(field, in: book), !Self.isSame(field, book, tags) else {
+                return nil
+            }
+            return FieldRow(field: field, current: Self.value(field, in: tags), proposed: new)
+        }
+    }
+
+    /// The details that the book already has as they are in the catalogue.
+    public var sameFields: [MetadataField] {
+        guard let book = selected?.book, let tags = item.plan?.tags else { return [] }
+        return MetadataField.allCases.filter {
+            Self.value($0, in: book) != nil && Self.isSame($0, book, tags)
+        }
+    }
+
+    public var hasSameCover: Bool { cover != nil && cover?.data == item.plan?.cover?.data }
+
+    private static func isSame(
+        _ field: MetadataField, _ book: BookMetadata, _ tags: BookTags
+    ) -> Bool {
+        // The catalogue does not always know the ISBN.
+        if field == .asin {
+            return tags.asin == book.id && (book.isbn == nil || book.isbn == tags.isbn)
+        }
+        return value(field, in: book) == value(field, in: tags)
+    }
+
+    private static func isLacking(
+        _ field: MetadataField, _ book: BookMetadata, _ tags: BookTags
+    ) -> Bool {
+        if field == .asin, tags.asin == book.id { return tags.isbn == nil && book.isbn != nil }
+        return value(field, in: book) != nil && value(field, in: tags) == nil
     }
 
     public func search() {
@@ -267,9 +332,7 @@ public final class MetadataSearch {
         guard let selected, let plan = item.plan else { return }
         let book = selected.book
         fields = Set(
-            MetadataField.allCases.filter {
-                Self.value($0, in: book) != nil && Self.value($0, in: plan.tags) == nil
-            })
+            MetadataField.allCases.filter { Self.isLacking($0, book, plan.tags) })
         let source = makeSource(region)
         let hasCover = loadsCover && book.coverURL != nil
         coverState = hasCover ? .loading : .none
@@ -280,7 +343,13 @@ public final class MetadataSearch {
             var isCut = false
             do { loadedCover = try await art } catch { isCut = Self.isTemporary(error) }
             var loadedList = selected.chapters
-            if loadedList == nil { loadedList = try? await source.chapters(id: book.id) }
+            var hasFailed = false
+            if loadedList == nil {
+                do { loadedList = try await source.chapters(id: book.id) } catch {
+                    hasFailed = Self.isTemporary(error)
+                }
+            }
+            if loadedList?.chapters.isEmpty == true { loadedList = nil }
             guard !Task.isCancelled, selection == id else { return }
             if isCut { isIncomplete = true }
             cover = loadedCover
@@ -293,13 +362,19 @@ public final class MetadataSearch {
             if let loadedList { fit = try? await plan.silenceFit(for: loadedList) }
             guard !Task.isCancelled, selection == id else { return }
             proposal = loadedList.map { plan.propose($0, fit: fit) }
-            chapterState = proposal == nil ? .failed : .ready
+            chapterState = proposal != nil ? .ready : hasFailed ? .failed : .missing
         }
     }
 
     public var chapterChoices: [ChapterChoice] {
-        [.keep] + (proposal?.names == nil ? [] : [.names])
+        [.keep] + (proposal?.names == nil || hasSameNames ? [] : [.names])
             + (proposal?.marks == nil ? [] : [.marks])
+    }
+
+    /// The chapters of the book already have the names of the catalogue.
+    public var hasSameNames: Bool {
+        guard let names = proposal?.names, let plan = item.plan else { return false }
+        return names.chapters.map(\.title) == plan.chapters.map(\.title)
     }
 
     private var chosenChapters: [PlannedChapter]? { chapters(for: chapterChoice) }
@@ -313,7 +388,7 @@ public final class MetadataSearch {
     }
 
     /// The chapters as they are and as they would be. While nothing is chosen, it shows
-    /// the best of what is on offer.
+    /// the best of what is on offer, or the names that are the same.
     public var chapterRows: [ChapterRow] {
         func sides(_ chapters: [PlannedChapter]) -> [ChapterRow.Side] {
             var start = 0.0
@@ -322,7 +397,9 @@ public final class MetadataSearch {
                 return ChapterRow.Side(title: chapter.title, start: start)
             }
         }
-        let shown = chosenChapters ?? chapterChoices.dropFirst().first.flatMap(chapters)
+        let shown =
+            chosenChapters ?? chapterChoices.dropFirst().first.flatMap(chapters)
+            ?? (hasSameNames ? proposal?.names?.chapters : nil)
         guard let plan = item.plan, let shown else { return [] }
         let current = sides(plan.chapters)
         let proposed = sides(shown)
@@ -331,12 +408,6 @@ public final class MetadataSearch {
                 id: index + 1, current: index < current.count ? current[index] : nil,
                 proposed: index < proposed.count ? proposed[index] : nil)
         }
-    }
-
-    public func selectAllFields() {
-        guard let book = selected?.book else { return }
-        fields = Set(MetadataField.allCases.filter { Self.value($0, in: book) != nil })
-        takesCover = cover != nil
     }
 
     /// Copy what was chosen into the book, as one change that can be undone.
@@ -362,6 +433,7 @@ public final class MetadataSearch {
             case .year: book.year
             case .description: book.description
             case .publisher: book.publisher
+            case .asin: Self.identifiers(book.id, book.isbn)
             }
         return value?.isEmpty == true ? nil : value
     }
@@ -377,8 +449,13 @@ public final class MetadataSearch {
             case .year: tags.year
             case .description: tags.description
             case .publisher: tags.publisher
+            case .asin: Self.identifiers(tags.asin, tags.isbn)
             }
         return value?.isEmpty == true ? nil : value
+    }
+
+    private static func identifiers(_ asin: String?, _ isbn: String?) -> String {
+        [asin, isbn.map { "ISBN \($0)" }].compactMap(\.self).joined(separator: "\n")
     }
 }
 

@@ -6,6 +6,9 @@ public struct MatchCandidate: Sendable, Identifiable {
     public let book: BookMetadata
     /// Catalogue minus local, in seconds. Within a minute it is just rounding.
     public private(set) var durationDifference: Double?
+    /// The length that `durationDifference` is about, which may not be the one that the
+    /// catalogue gives.
+    public private(set) var duration: Double?
     /// Nil when either side does not say who narrates.
     public let hasSameNarrator: Bool?
     /// Once they were asked for.
@@ -16,9 +19,12 @@ public struct MatchCandidate: Sendable, Identifiable {
     /// Judge the length by the chapters, which add up to the second. The length that the
     /// catalogue gives can be hours off.
     public mutating func add(_ list: ChapterList, for plan: BookPlan) {
-        guard !list.chapters.isEmpty else { return }
+        // One that is not out yet has a chapter without length.
+        guard list.chapters.contains(where: { $0.duration > 0 }) else { return }
         chapters = list
-        durationDifference = -list.alignment(with: plan.duration).difference
+        let difference = -list.alignment(with: plan.duration).difference
+        durationDifference = difference
+        duration = plan.duration + difference
     }
 
     /// Nil when the catalogue does not give a length. Editions differ in their credits.
@@ -27,6 +33,8 @@ public struct MatchCandidate: Sendable, Identifiable {
 
 public enum MetadataField: Sendable, CaseIterable {
     case title, author, narrator, series, genre, year, description, publisher
+    /// With the ISBN, because both say which recording it is.
+    case asin
 }
 
 extension BookPlan {
@@ -50,7 +58,7 @@ extension BookPlan {
             sameNarrator = book.narrators.contains { local.contains(words($0)) }
         }
         return MatchCandidate(
-            book: book, durationDifference: book.duration.map { $0 - duration },
+            book: book, durationDifference: book.duration.map { $0 - duration }, duration: book.duration,
             hasSameNarrator: sameNarrator)
     }
 
@@ -80,8 +88,7 @@ extension BookPlan {
         // Some players only show the comment, and an old one would contradict it.
         set(.description, \.comment, book.description)
         set(.publisher, \.publisher, book.publisher)
-        // It says which book was chosen, whatever was copied from it.
-        if !fields.isEmpty {
+        if fields.contains(.asin) {
             // The one of another edition would contradict it.
             if let isbn = book.isbn {
                 tags.isbn = isbn

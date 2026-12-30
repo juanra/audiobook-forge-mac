@@ -7,6 +7,15 @@ struct SearchSheet: View {
     @Bindable var session: SearchSession
     let undo: UndoManager?
     @Environment(\.dismiss) private var dismiss
+    /// Most of the window it opens over, within what the content can use.
+    @State private var size: CGSize = {
+        // None is the main one while another app is in front.
+        let main = NSApp.mainWindow ?? NSApp.windows.first { $0.isVisible && $0.canBecomeMain }
+        let window = main?.frame.size ?? CGSize(width: 1160, height: 800)
+        return CGSize(
+            width: min(max(window.width * 0.85, 930), 1240),
+            height: min(max(window.height * 0.85, 500), 860))
+    }()
 
     var body: some View {
         HStack(spacing: 0) {
@@ -20,7 +29,12 @@ struct SearchSheet: View {
             }
             SearchView(session: session, search: session.current, undo: undo)
                 .id(session.current.item.id)
+                // Beside the list of books, it has to fit in the smallest window.
+                .frame(minWidth: session.isGroup ? 720 : 820, minHeight: 500)
         }
+        .frame(idealWidth: size.width, idealHeight: size.height)
+        // The default opens it as narrow as it can be.
+        .presentationSizing(.fitted)
         .onDisappear { session.stop() }
         .onChange(of: session.pending.isEmpty) { if session.pending.isEmpty { dismiss() } }
     }
@@ -65,38 +79,48 @@ struct SearchView: View {
     /// Return belongs to the search while it is being written, and to Apply otherwise.
     @FocusState private var focus: Focus?
 
-    private enum Focus { case query, results }
+    private enum Focus { case title, author, results }
+
+    private var isWriting: Bool { focus == .title || focus == .author }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Search Online")
-                    .font(.headline)
-                    .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Search Online")
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    if let plan = search.item.plan { reference(plan) }
+                }
                 HStack(spacing: 14) {
                     LabeledContent("Title:") {
                         TextField("Title", text: $search.title, prompt: Text("Title or ASIN"))
                             .labelsHidden()
-                            .focused($focus, equals: .query)
+                            .focused($focus, equals: .title)
                     }
                     LabeledContent("Author:") {
                         TextField("Author", text: $search.author)
                             .labelsHidden()
-                            .focused($focus, equals: .query)
+                            .focused($focus, equals: .author)
+                            .frame(maxWidth: 200)
                     }
-                    Picker("Region:", selection: $search.region) {
+                    Picker(
+                        "Region:",
+                        selection: Binding(
+                            get: { search.region }, set: { search.change(to: $0) })
+                    ) {
                         ForEach(AudnexusSource.Region.allCases, id: \.self) {
                             Text($0.name).tag($0)
                         }
                     }
                     .fixedSize()
                     Button("Search") { search.search() }
-                        .keyboardShortcut(focus == .query ? .defaultAction : nil)
+                        .keyboardShortcut(isWriting ? .defaultAction : nil)
                         .disabled(!search.canSearch)
                         .help("Only the title, the author or the ASIN is sent.")
                 }
             }
-            .padding(16)
+            .padding(20)
             Divider()
             results.frame(maxWidth: .infinity, maxHeight: .infinity)
             Divider()
@@ -107,16 +131,34 @@ struct SearchView: View {
                     .keyboardShortcut(.cancelAction)
                 if session.isGroup { Button("Skip") { session.skip() } }
                 Button("Apply") { session.apply(undo) }
-                    .keyboardShortcut(focus == .query ? nil : .defaultAction)
+                    .keyboardShortcut(isWriting ? nil : .defaultAction)
                     .disabled(!search.hasChoice)
             }
-            .padding(16)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
         }
-        // The list only exists once there are results.
-        .onChange(of: search.candidates.isEmpty, initial: true) { _, isEmpty in
-            if !isEmpty { focus = .results }
+        // The list only exists once there are results. Without them, Return tries again.
+        .onChange(of: search.state, initial: true) { _, state in
+            switch state {
+            case .results: focus = search.candidates.isEmpty ? .title : .results
+            case .failed: focus = .title
+            case .idle, .searching: break
+            }
         }
-        .frame(minWidth: 820, idealWidth: 980, minHeight: 500, idealHeight: 700)
+    }
+
+    /// What the results are compared with.
+    private func reference(_ plan: BookPlan) -> some View {
+        Group {
+            if let narrator = plan.tags.composer, !narrator.isEmpty {
+                Text("Your book: \(plan.duration.asLength) · Narrated by \(narrator)")
+            } else {
+                Text("Your book: \(plan.duration.asLength)")
+            }
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
     }
 
     @ViewBuilder private var results: some View {
@@ -152,10 +194,12 @@ struct SearchView: View {
                 }
                 CandidateTable(search: search)
                     .focused($focus, equals: .results)
-                    .frame(minHeight: 110, idealHeight: 170, maxHeight: 190)
+                    .frame(
+                        minHeight: CandidateTable.height(rows: 1),
+                        maxHeight: CandidateTable.height(rows: search.candidates.count))
                 Divider()
                 if let candidate = search.selected {
-                    ChoiceView(search: search, book: candidate.book)
+                    ChoiceView(search: search).id(candidate.id)
                 } else {
                     ContentUnavailableView(
                         "Choose a match", systemImage: "book.closed",
@@ -171,6 +215,10 @@ struct SearchView: View {
 /// The reasons to choose each one, in columns that can be sorted.
 private struct CandidateTable: View {
     @Bindable var search: MetadataSearch
+
+    /// As tall as its rows. With more than five, half of one says that there are more, and
+    /// the rest is for the comparison.
+    static func height(rows: Int) -> CGFloat { 40 + 39 * min(max(CGFloat(rows), 1), 5.5) }
 
     var body: some View {
         Table(
@@ -188,13 +236,17 @@ private struct CandidateTable: View {
                 }
                 .help(candidate.book.title)
             }
-            .width(min: 150, ideal: 190)
+            .width(min: 140, ideal: 170)
             TableColumn("Length", value: \.distance) { LengthCell(candidate: $0) }
                 .width(min: 110, ideal: 130)
             TableColumn("Narrator", value: \.narrator) { candidate in
                 HStack(spacing: 4) {
                     if let agrees = candidate.hasSameNarrator { Verdict(agrees: agrees) }
-                    Text(candidate.narrator).lineLimit(1)
+                    if candidate.narrator.isEmpty {
+                        Text("Unknown").foregroundStyle(.secondary)
+                    } else {
+                        Text(candidate.narrator).lineLimit(1)
+                    }
                 }
                 .help(candidate.narrator)
             }
@@ -202,7 +254,7 @@ private struct CandidateTable: View {
             TableColumn("Edition", value: \.edition) { candidate in
                 Text(candidate.editionName).lineLimit(1)
             }
-            .width(min: 60, ideal: 70)
+            .width(min: 78, ideal: 78)
             TableColumn("Language", value: \.language) { candidate in
                 Text(candidate.languageName).lineLimit(1)
             }
@@ -219,7 +271,7 @@ private struct LengthCell: View {
     let candidate: MatchCandidate
 
     var body: some View {
-        if let duration = candidate.book.duration, let difference = candidate.durationDifference,
+        if let duration = candidate.duration, let difference = candidate.durationDifference,
             let agrees = candidate.hasSameDuration
         {
             HStack(spacing: 4) {
@@ -261,80 +313,137 @@ private struct Verdict: View {
     }
 }
 
+/// What the book has beside what the catalogue has, and what to take from it.
 private struct ChoiceView: View {
     @Bindable var search: MetadataSearch
-    let book: BookMetadata
+
+    private var hasCoverChoice: Bool { search.coverState == .ready && !search.hasSameCover }
 
     var body: some View {
         HStack(spacing: 0) {
-            details.frame(minWidth: 350, idealWidth: 420, maxWidth: 460)
+            details.frame(minWidth: 416, idealWidth: 600, maxWidth: 640)
             Divider()
-            ChapterChoiceView(search: search).frame(maxWidth: .infinity, maxHeight: .infinity)
+            ChapterChoiceView(search: search)
+                .frame(minWidth: 304, maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(minHeight: 220)
     }
 
     private var details: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text("Details").font(.headline)
-                    Spacer()
-                    Button("Select All") { search.selectAllFields() }
-                        .controlSize(.small)
+        let changes = search.changes
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Details").font(.headline).accessibilityAddTraits(.isHeader)
+                if changes.isEmpty, search.coverState == .none || search.hasSameCover {
+                    Text("Your book already has these details.").foregroundStyle(.secondary)
+                } else {
+                    selectAll(changes)
+                    if search.coverState != .none, !search.hasSameCover { cover }
+                    ForEach(changes) { choice($0) }
                 }
-                cover
-                ForEach(MetadataField.allCases, id: \.self) { field in
-                    if let value = MetadataSearch.value(field, in: book) {
-                        choice(field, value)
-                    }
+                let same = sameNames
+                if !same.isEmpty {
+                    Text("Same as now: \(same.formatted(.list(type: .and, width: .narrow)))")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(16)
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    @ViewBuilder private var cover: some View {
-        switch search.coverState {
-        case .none: EmptyView()
-        case .loading: ProgressView("Loading the cover…").controlSize(.small)
-        case .failed: Text("The cover could not be loaded").foregroundStyle(.secondary)
-        case .ready:
-            Toggle(isOn: $search.takesCover) {
-                HStack(spacing: 14) {
-                    Text("Cover").frame(width: 104, alignment: .leading)
-                    CoverSample(
-                        name: "Now", cover: search.item.plan?.cover, source: search.item.coverSource,
-                        item: search.item, size: 84)
-                    Image(systemName: "arrow.right").foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    CoverSample(
-                        name: "New", cover: search.cover, source: .audible, item: search.item, size: 84)
-                }
-            }
-        }
+    private var sameNames: [String] {
+        (search.hasSameCover ? [String(localized: "Cover")] : [])
+            + search.sameFields.map { String(localized: $0.name) }
     }
 
-    private func choice(_ field: MetadataField, _ value: String) -> some View {
-        let current = search.item.plan.flatMap { MetadataSearch.value(field, in: $0.tags) }
-        return Toggle(
-            isOn: Binding(
-                get: { search.fields.contains(field) },
-                set: { if $0 { search.fields.insert(field) } else { search.fields.remove(field) } })
+    private func selectAll(_ changes: [MetadataSearch.FieldRow]) -> some View {
+        Toggle(
+            sources: changes.map { isChosen($0.field) } + (hasCoverChoice ? [$search.takesCover] : []),
+            isOn: \.self
         ) {
-            HStack(alignment: .firstTextBaseline, spacing: 14) {
-                Text(field.name).frame(width: 104, alignment: .leading)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(value).lineLimit(field == .description ? 4 : 2)
-                    if let current, current != value {
-                        Text("Now: \(current)")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                    } else if current == value {
-                        Text("Same as now").font(.callout).foregroundStyle(.secondary)
-                    }
+            ComparisonRow {
+                Text("Select All").foregroundStyle(.primary)
+            } current: {
+                Text("Now").accessibilityHidden(true)
+            } proposed: {
+                Text("New").accessibilityHidden(true)
+            }
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    private var cover: some View {
+        Toggle(isOn: $search.takesCover) {
+            ComparisonRow {
+                Text("Cover")
+            } current: {
+                CoverSample(
+                    name: nil, cover: search.item.plan?.cover, source: search.item.coverSource,
+                    item: search.item, size: 96)
+            } proposed: {
+                switch search.coverState {
+                case .ready:
+                    CoverSample(
+                        name: nil, cover: search.cover, source: .audible, item: search.item,
+                        size: 96)
+                case .loading:
+                    ProgressView().controlSize(.small).frame(width: 96, height: 96)
+                        .accessibilityLabel("Loading the cover…")
+                default:
+                    Text("The cover could not be loaded").foregroundStyle(.secondary)
                 }
             }
         }
+        .disabled(!hasCoverChoice)
+    }
+
+    private func choice(_ row: MetadataSearch.FieldRow) -> some View {
+        // The ISBN goes below the ASIN, and may need two lines.
+        let lines = row.field == .description ? 4 : row.field == .asin ? 3 : 2
+        return Toggle(isOn: isChosen(row.field)) {
+            ComparisonRow {
+                Text(row.field.name)
+            } current: {
+                Group {
+                    if let current = row.current {
+                        Text(current).help(current).accessibilityLabel("Now: \(current)")
+                    } else {
+                        Text("Empty")
+                    }
+                }
+                .foregroundStyle(.secondary)
+                .lineLimit(lines)
+            } proposed: {
+                Text(row.proposed)
+                    .lineLimit(lines)
+                    .help(row.proposed)
+                    .accessibilityLabel("New: \(row.proposed)")
+            }
+        }
+    }
+
+    private func isChosen(_ field: MetadataField) -> Binding<Bool> {
+        Binding(
+            get: { search.fields.contains(field) },
+            set: { if $0 { search.fields.insert(field) } else { search.fields.remove(field) } })
+    }
+}
+
+/// A name and two columns as wide as each other, the same in every row.
+private struct ComparisonRow<Name: View, Current: View, Proposed: View>: View {
+    @ViewBuilder let name: Name
+    @ViewBuilder let current: Current
+    @ViewBuilder let proposed: Proposed
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 16) {
+            name.frame(width: 112, alignment: .leading)
+            current.frame(maxWidth: .infinity, alignment: .leading)
+            proposed.frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .contentShape(.rect)
     }
 }

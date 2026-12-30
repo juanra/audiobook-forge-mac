@@ -234,6 +234,7 @@ import Testing
         session.skip()
         #expect(session.current === session.searches[2])
         session.current = session.searches[1]
+        try await until { session.searches.allSatisfy { $0.coverState == .ready } }
         library.group { session.apply(library.undo) }
         #expect(session.current === session.searches[2])
         #expect(session.pending.count == 1)
