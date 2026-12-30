@@ -42,17 +42,18 @@ struct BetterCover: View {
                 ForEach(places) { cell($0) }
             }
             Text(advice).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            // On its own line: the three do not fit in some languages.
+            if !isWaiting, places.contains(where: \.hasFailed) {
+                Button("Try Again") { attempt += 1 }
+            }
             HStack {
-                if !isWaiting, places.contains(where: \.hasFailed) {
-                    Button("Try Again") { attempt += 1 }
-                }
-                Button("Cancel", role: .cancel) { dismiss() }
+                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Use This Cover") {
                     guard let cover, let chosen else { return }
                     _ = item.setCover(cover.data, from: chosen, state.undo)
                     dismiss()
                 }
-                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
                 .disabled(!item.isEditable || cover == nil || cover == current)
             }
         }
@@ -61,7 +62,7 @@ struct BetterCover: View {
         .task(id: attempt) { await load() }
     }
 
-    private var advice: LocalizedStringKey {
+    private var advice: LocalizedStringResource {
         if isWaiting { return "Looking for covers…" }
         if places.allSatisfy({ $0.cover == nil }) { return "No other cover was found." }
         if best == nil { return "None is larger than the one of the book." }
@@ -132,7 +133,12 @@ struct BetterCover: View {
                 places[index].answer = answer
             }
         }
-        if !Task.isCancelled, chosen == nil { chosen = best?.id }
+        guard !Task.isCancelled else { return }
+        if chosen == nil { chosen = best?.id }
+        let name = places.first { $0.id == chosen }.map { String(localized: $0.id.name) }
+        Spoken.say(
+            [String(localized: advice), name.map { String(localized: "Chosen: \($0)") }]
+                .compactMap(\.self).joined(separator: " "))
     }
 
     private func answer(of source: CoverSource) async -> Place.Answer {

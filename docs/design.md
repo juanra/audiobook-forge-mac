@@ -15,7 +15,7 @@ What was decided while building the app, and why. The guide for using it is the
   the CLI. The app is not affiliated with any of the services it asks. Each one can be turned
   off or left on demand in Settings, and only the title, the author, the ASIN or the ISBN is sent.
 - Shape of the plan: one flat list of chapters, each made of one or more ranges of source
-  files. More than one is needed when a chapter from the catalogue begins in one long file
+  files. More than one is needed when a chapter from the catalog begins in one long file
   and ends in the next; its mark goes at the first.
   Order and exclusion apply to the audio, not only to the marks, so the list is
   exactly what will be heard. Moving or excluding a file is doing so with its chapters.
@@ -38,7 +38,7 @@ What was decided while building the app, and why. The guide for using it is the
 - Online results start selected only when their length matches the book, and only the
   fields the book lacks are ticked. Nothing is applied until the user does it, except for the
   automatic search of a new book when the match is certain (see below).
-- The length of a result is the total of its chapters when the catalogue has them. The
+- The length of a result is the total of its chapters when the catalog has them. The
   length it gives apart was wrong, by up to eight hours, in 6 of 32 real books on 2026-12-28.
 - Where the chapters come from is always visible and can be changed: file names, file
   tags, chapters in the files, a playlist (M3U, M3U8) or cue sheet, or the internet. Each
@@ -52,15 +52,15 @@ What was decided while building the app, and why. The guide for using it is the
 - The entries of a list are only compared with the files already found in the book's folder.
   Nothing they name is opened, so they cannot lead outside it.
 - Chapters from the internet: only the names when the number of chapters is the same; the
-  catalogue's own cuts when the number or the lengths differ and the total length is within
+  catalog's own cuts when the number or the lengths differ and the total length is within
   1.5 s, allowing for a missing publisher's intro, outro or both. Checked with 20 real books on
   2026-12-27: the 15 within that tolerance had 57 of 60 sampled cuts in a silence, two within
   0.35 s and one 1.2 s away. Shown beside the current ones, and applied without asking only by
   the automatic search. It used to be never: with 32 real books most had a single chapter or
   numbers, and the user expected the names on adding them. It only happens when the match is
-  certain, the current chapters say nothing (one, numbers) and the catalogue's names do, under
+  certain, the current chapters say nothing (one, numbers) and the catalog's names do, under
   the same limits as by hand. The previous list stays in "Chapters from".
-- The cuts of the catalogue drift by up to 3.6 s, so each one is moved to the pause that the
+- The cuts of the catalog drift by up to 3.6 s, so each one is moved to the pause that the
   reader leaves before a chapter. Only the audio around each cut is decoded. A pause is
   relative to the recording: over 35 % of the way from its floor to its voice there is sound.
   The drift is a line over the number of the chapter, because each part gains or loses the same
@@ -93,7 +93,7 @@ What was decided while building the app, and why. The guide for using it is the
   That leaves out betas, which would need another feed. Sparkle asks before looking by itself.
   The notes are `CHANGELOG.md`, which is inside the app for What's New. Checked by updating a
   sandboxed copy from a local feed.
-- Search Online compares what the book has with what the catalogue has, in the same order for
+- Search Online compares what the book has with what the catalog has, in the same order for
   the cover, the details and the chapters, and only offers what differs. The ASIN is a detail
   of its own: it used to be written with any other one, without saying so. The sheet takes
   most of the window, because the system opens it as narrow as it can be.
@@ -114,16 +114,36 @@ What was decided while building the app, and why. The guide for using it is the
   with ten real books, all right.
 - The transcription is SpeechTranscriber, which only works on the Mac. There is no other way
   if it is not available, because SFSpeechRecognizer can send the audio to Apple. The model of a
-  language is downloaded only when the user asks for it. The language comes from the catalogue
+  language is downloaded only when the user asks for it. The language comes from the catalog
   or from the description; if neither says, the user chooses it. In the sandbox it needs no permission, entitlement
   or usage text (checked in a Release build). During a conversion it runs at a lower priority: a
   book of 5 h 49 min took 61 s with it and without it.
-- Someone the catalogue lists with a role after a dash ("Ken Liu - translator") is not an
+- Someone the catalog lists with a role after a dash ("Ken Liu - translator") is not an
   author, unless there is nobody else.
 - Closing the window does not quit. The list and its edits are saved on every change, one
   file per book, with security-scoped bookmarks to the folders. A book that moved is found
   again; one whose disk is missing waits for it with its edits; a damaged file is set aside
   and the other books stay. Quitting only warns when the list could not be saved.
+- A book that is open in a sheet (search, names heard, chapters of a file, better cover) is not
+  converted until the user finishes with it. A book cannot change once it starts, so what was
+  chosen in the sheet would be lost. The batch waits, says so, and lets the Mac sleep meanwhile.
+- Listening can go on with its sheet hidden, because an hour of audio is not something to wait for
+  in front of a sheet. There is one session at a time; the ear in the toolbar shows it again.
+- Commands of the window wait while a sheet is open (`AppState.hasSheet`), and open the window
+  first when it is closed.
+- Undoing the addition of books takes them out of the list. What a command did to several books is
+  undone in all, and all of them are selected, so that nothing changes out of sight.
+- After removing a book, the next one is chosen as the list shows it, by groups and with the
+  search, and not in the order they were added.
+- The finished file of a book in the list is not a new book when it is dropped on the window. It is
+  usually the end of a drag that began there.
+- Appearance has a setting of its own although macOS already has one, which Apple advises against.
+  It is a preference of the user the app was made for.
+- The accent colour has white text on it, so it keeps 4.5:1 in light and dark, with darker variants
+  for Increase Contrast.
+- The toolbar cannot be customized, because its buttons change with what is selected. That is why the
+  View menu does not offer it.
+- The window has the minimum width of the columns that are visible, instead of one for all.
 - Several books can be selected, and a command acts on all of them. Joining makes one book
   in an order the user chooses, and can be undone.
 - The identifier (ASIN) in a folder or file name is looked up first and never stays in the
@@ -250,10 +270,10 @@ What was decided while building the app, and why. The guide for using it is the
 - Of several covers for a new book, the largest. Apple Books is then only asked with an author,
   because nobody looks at the answer. When a book is left for the user to review, its cover is
   too; when Audible finds nothing, the other places are still asked.
-- It also replaces the cover of the files when the one of the catalogue has more pixels, which
+- It also replaces the cover of the files when the one of the catalog has more pixels, which
   Revert undoes. A cover that the user chose or removed stays.
 - It fills what is empty or came from the name of the folder, the cover if there is none and
-  the ASIN. The one exception is an artist that is the catalogue's narrator while the folder
+  the ASIN. The one exception is an artist that is the catalog's narrator while the folder
   names its author. What the user edited is never touched. The book says which edition it came
   from, and it can be reverted then or in another session, or undone as one step.
 - `Author_One,_Author_Two_-_Title` in the name of a folder or file gives author and title when

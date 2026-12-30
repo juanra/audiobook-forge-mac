@@ -119,11 +119,27 @@ struct TemplateMenu: View {
 
 struct TemplateEditor: View {
     let queue: BookQueue
-    @State var template: NameTemplate
+    @State private var template: NameTemplate
+    @State private var isLeaving = false
+    private let original: NameTemplate
     @Environment(\.dismiss) private var dismiss
+
+    init(queue: BookQueue, template: NameTemplate) {
+        self.queue = queue
+        original = template
+        _template = State(initialValue: template)
+    }
+
+    private var isNew: Bool {
+        !queue.preferences.templates.contains { $0.id == template.id }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            Text(isNew ? "New Template" : "Edit Template")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+                .padding([.horizontal, .top], Sheet.margin)
             Form {
                 TextField("Name", text: $template.name, prompt: Text("Optional"))
                 LabeledContent {
@@ -158,12 +174,19 @@ struct TemplateEditor: View {
             .scrollDisabled(true)
             HStack {
                 Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Cancel", role: .cancel) {
+                    if template == original { dismiss() } else { isLeaving = true }
+                }
+                .keyboardShortcut(.cancelAction)
+                .confirmationDialog("Discard the changes to the template?", isPresented: $isLeaving) {
+                    Button("Discard Changes", role: .destructive) { dismiss() }
+                    Button("Keep Editing", role: .cancel) {}
+                }
                 Button("Save") { if queue.preferences.save(template) { dismiss() } }
                     .keyboardShortcut(.defaultAction)
                     .disabled(problem != nil)
             }
-            .padding([.horizontal, .bottom], 20)
+            .padding([.horizontal, .bottom], Sheet.margin)
         }
         .frame(width: 560)
         .fixedSize(horizontal: false, vertical: true)

@@ -24,13 +24,15 @@ struct ChapterImportView: View {
                 .pickerStyle(.radioGroup)
                 .labelsHidden()
             }
+            Toggle("Select All", sources: file.rows.map { isUsed($0.id) }, isOn: \.self)
+                .padding(.leading, 16)
             Table(file.rows) {
                 TableColumn(
                     Text(Image(systemName: "checkmark")).accessibilityLabel("Included")
                 ) { row in
                     Toggle("Include \(row.entry.title)", isOn: isUsed(row.id)).labelsHidden()
                 }
-                .width(18)
+                .width(22)
                 TableColumn("New") { row in
                     Text(row.entry.title)
                         .lineLimit(1)
@@ -55,10 +57,10 @@ struct ChapterImportView: View {
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(file.chapters == nil)
+                .disabled(file.chapters == nil || !file.item.isEditable)
             }
         }
-        .padding(16)
+        .padding(Sheet.margin)
         .frame(minWidth: 560, minHeight: 440)
     }
 

@@ -10,7 +10,6 @@ struct AudiobookForgeApp: App {
     var body: some Scene {
         Window("Audiobook Forge", id: "main") {
             MainView(state: delegate.state)
-                .frame(minWidth: 940, minHeight: 520)
         }
         .defaultSize(width: 1180, height: 740)
         .commands {
@@ -69,8 +68,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Folders dropped on the Dock icon or opened with the app.
     func application(_ application: NSApplication, open urls: [URL]) {
+        state.showWindow()
         Task { await state.add(urls) }
     }
+
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        func add(_ title: LocalizedStringResource, _ action: Selector, _ isEnabled: Bool) {
+            let item = menu.addItem(
+                withTitle: String(localized: title), action: action, keyEquivalent: "")
+            item.target = self
+            item.isEnabled = isEnabled && !state.hasSheet
+        }
+        add("Add Folders…", #selector(addFolders), true)
+        if state.queue.isConverting {
+            add("Stop", #selector(stop), true)
+        } else {
+            add("Process Ready Books", #selector(process), !state.queue.convertible.isEmpty)
+        }
+        return menu
+    }
+
+    @objc private func addFolders() {
+        NSApp.activate()
+        state.addFolders()
+    }
+
+    @objc private func process() { state.process(state.queue.convertible) }
+
+    @objc private func stop() { Task { await state.queue.stop() } }
 
     func applicationDidBecomeActive(_ notification: Notification) {
         state.notifier.clear()
@@ -87,16 +114,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if state.listening?.hasNames == true {
+            guard
+                confirmQuitting(
+                    "The names that were heard will be lost",
+                    "The names and your corrections have not been used in the book.",
+                    isLosing: true)
+            else { return .terminateCancel }
+        }
         guard state.queue.isConverting else { return confirmLosingEdits() }
-        let alert = NSAlert()
-        alert.messageText = String(localized: "Books are being processed")
-        alert.informativeText = String(
-            localized:
-                "If you quit now, the book in progress is left as it was. Finished books are kept."
-        )
-        alert.addButton(withTitle: String(localized: "Keep Going"))
-        alert.addButton(withTitle: String(localized: "Quit"))
-        guard alert.runModal() == .alertSecondButtonReturn else { return .terminateCancel }
+        guard
+            confirmQuitting(
+                "Books are being processed",
+                "If you quit now, the book in progress is left as it was. Finished books are kept.")
+        else { return .terminateCancel }
         Task {
             await state.queue.stop()
             sender.reply(toApplicationShouldTerminate: confirmLosingEdits() == .terminateNow)
@@ -104,21 +135,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return .terminateLater
     }
 
+    private func confirmQuitting(
+        _ title: LocalizedStringResource, _ text: LocalizedStringResource, isLosing: Bool = false
+    ) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = String(localized: title)
+        alert.informativeText = String(localized: text)
+        let quit = alert.addButton(withTitle: String(localized: "Quit"))
+        quit.hasDestructiveAction = isLosing
+        // Return must not do it by accident.
+        quit.keyEquivalent = ""
+        alert.addButton(withTitle: String(localized: "Cancel")).keyEquivalent = "\u{1b}"
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
     /// The list is saved, so this only asks when that was not possible.
     private func confirmLosingEdits() -> NSApplication.TerminateReply {
         if state.queue.save() { return .terminateNow }
         let books = state.queue.withUnconvertedEdits
         guard !books.isEmpty else { return .terminateNow }
-        let alert = NSAlert()
-        alert.messageText = String(
-            localized: "Your changes to \(books.map(\.title).formatted()) will be lost")
-        alert.informativeText = String(
-            localized:
-                "The list could not be saved. Free some space on the disk, or convert the book first."
-        )
-        alert.addButton(withTitle: String(localized: "Cancel"))
-        alert.addButton(withTitle: String(localized: "Quit"))
-        return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
+        return confirmQuitting(
+            "Your changes to \(books.map(\.title).formatted()) will be lost",
+            "The list could not be saved. Free some space on the disk, or convert the book first.",
+            isLosing: true) ? .terminateNow : .terminateCancel
     }
 
     /// Of the whole app, so that sheets, panels and menus change too.
@@ -171,7 +210,11 @@ final class AppState {
     var search: SearchSession?
     var joining: JoinRequest?
     var chapterImport: ChapterImport?
-    var listening: ListeningSession?
+    /// It goes on while its sheet is hidden.
+    private(set) var listening: ListeningSession?
+    var isShowingListening = false
+    /// The one with the panel of better covers open.
+    @ObservationIgnored weak var improving: BookItem?
     var organizing: Organizing?
     var report: ReportFile?
     var reportError: (any Error)?
@@ -185,6 +228,8 @@ final class AppState {
     var isChoosingList = false
     var isChoosingLibrary = false
     var isSearchingList = false
+    /// Grows each time that the search of the list is asked for, also when it is already open.
+    private(set) var findRequests = 0
     var columns = NavigationSplitViewVisibility.all
     let epubs = EPUBFolder()
     /// The books of the library folder that are not converted.
@@ -206,12 +251,57 @@ final class AppState {
             library.look()
         }
         queue.onSelectionChange = { [weak self] in
-            self?.selectedChapters = []
-            self?.listener.stop()
+            guard let self else { return }
+            selectedChapters = []
+            listener.stop()
+            // The next edit of each book is another step, even in the same field.
+            for item in queue.items { item.endEditing() }
+        }
+        queue.isUnderReview = { [weak self] item in
+            guard let self else { return false }
+            return search?.pending.contains { $0.item === item } == true
+                || listening?.books.contains { $0.item === item } == true
+                || chapterImport?.item === item || improving === item
         }
     }
 
     var item: BookItem? { queue.selected }
+
+    /// Something is open over the window, and the commands of the window have to wait.
+    var hasSheet: Bool {
+        isShowingLibrary || isShowingListening || isAdding || isChoosingList || isChoosingLibrary
+            || search != nil || joining != nil || organizing != nil || chapterImport != nil
+            || report != nil || located != nil || folderless != nil || queue.isChoosingDestination
+    }
+
+    func addFolders() {
+        showWindow()
+        isAdding = true
+    }
+
+    func process(_ books: [BookItem]) {
+        queue.convert(books)
+        // It asks for the folder there.
+        if queue.isChoosingDestination { showWindow() }
+    }
+
+    func findBook() {
+        showWindow()
+        columns = .all
+        isSearchingList = true
+        findRequests += 1
+    }
+
+    /// Whether any of what is being dragged could be added.
+    func canTake(_ urls: [URL]) -> Bool {
+        let results = Set(queue.items.compactMap { $0.finishedOutput?.path })
+        return urls.isEmpty
+            || urls.contains {
+                !results.contains($0.path)
+                    && ($0.hasDirectoryPath || $0.pathExtension.lowercased() == "m4b"
+                        || ListFile.isList($0) || ChapterFile.isChapterFile($0))
+            }
+    }
 
     /// Folders, books, lists and files with chapters, wherever they come from.
     func add(_ urls: [URL]) async {
@@ -263,6 +353,9 @@ final class AppState {
         let books = books.filter(ListeningSession.canListen)
         guard !books.isEmpty else { return }
         showWindow()
+        isShowingListening = true
+        // One at a time. The one that was hidden comes back.
+        guard listening == nil else { return }
         listener.stop()
         epubs.refresh()
         let session = ListeningSession(
@@ -271,6 +364,12 @@ final class AppState {
         session.onEnd = { [notifier, unowned session] in notifier.announce(session) }
         notifier.ask()
         session.start(quietly: queue.isConverting)
+    }
+
+    func endListening() {
+        isShowingListening = false
+        listening?.stop()
+        listening = nil
     }
 
     func organize(_ library: URL) {
@@ -300,12 +399,13 @@ final class AppState {
             item?.plan?.chapters.first { selectedChapters.contains($0.id) }?.id, in: item)
     }
 
-    var canPlayOrStop: Bool { listener.isPlaying || !selectedChapters.isEmpty }
+    var canPlayOrStop: Bool {
+        listener.isPlaying || item?.canPlay(selectedChapters) == true
+    }
 
     /// A conversion or a question that is open would be lost.
     var canRelaunch: Bool {
-        !queue.isConverting && search == nil && joining == nil && organizing == nil
-            && chapterImport == nil && listening == nil
+        !queue.isConverting && !hasSheet && listening == nil
     }
 
     /// Opens the app again, only once the list is saved. False if it was not possible.

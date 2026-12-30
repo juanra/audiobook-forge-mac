@@ -13,12 +13,14 @@ public final class BookQueue {
         case noBook(String)
         /// Loose tracks were added instead of the folder that holds them.
         case looseTracks
-        case cannotRead(String)
+        case cannotRead([String])
         /// Books of the last session whose saved copy could not be read.
         case damaged(Int)
         /// A finished file was not renamed: there is another one, or the disk did not let it.
         case nameTaken(String)
         case cannotRename(String)
+        /// What was added had more than one problem.
+        indirect case several([Notice])
     }
 
     /// One book on its way to a file.
@@ -55,6 +57,11 @@ public final class BookQueue {
     public private(set) var batchTimeLeft: TimeInterval?
     /// Called when a batch ends by itself, not when it is stopped.
     @ObservationIgnored public var onBatchStart: (() -> Void)?
+    /// The user has it open in a sheet. It is converted when they are done, or what they choose
+    /// there would be lost.
+    @ObservationIgnored public var isUnderReview: (BookItem) -> Bool = { _ in false }
+    @ObservationIgnored private var restored: [BookItem] = []
+    @ObservationIgnored private var activity: NSObjectProtocol?
     @ObservationIgnored public var onBatchEnd: ((Summary) -> Void)?
 
     public let preferences: Preferences
@@ -195,17 +202,21 @@ public final class BookQueue {
     /// A playlist or cue sheet goes to the book in its folder, or else to the selected one.
     public func add(_ urls: [URL], _ undo: UndoManager? = nil) async {
         var empty: [String] = []
+        var unreadable: [String] = []
+        var problems: [Notice] = []
+        let known = Set(items.map(\.id))
+        let selected = selection
         for url in urls {
             // Drops and open panels grant access until the app quits.
             _ = url.startAccessingSecurityScopedResource()
             if ListFile.isList(url) {
-                addList(url, undo)
+                if let problem = addList(url, undo) { problems.append(problem) }
                 continue
             }
             let isFolder =
                 (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
             guard isFolder || url.pathExtension.lowercased() == "m4b" else {
-                notice = .looseTracks
+                if !problems.contains(.looseTracks) { problems.append(.looseTracks) }
                 continue
             }
             do {
@@ -213,36 +224,58 @@ public final class BookQueue {
                 if books.isEmpty { empty.append(url.lastPathComponent) }
                 for book in books { addBook(book) }
             } catch {
-                notice = .cannotRead(url.lastPathComponent)
+                unreadable.append(url.lastPathComponent)
             }
         }
-        if !empty.isEmpty { notice = .nothingFound(empty) }
+        let new = items.filter { !known.contains($0.id) }
+        // Unless the user has gone to another one in the meantime.
+        if let first = new.first, selection == selected { select([first]) }
+        registerAdding(new, undo)
+        if !unreadable.isEmpty { problems.append(.cannotRead(unreadable)) }
+        if !empty.isEmpty { problems.append(.nothingFound(empty)) }
+        if !problems.isEmpty { notice = problems.count == 1 ? problems[0] : .several(problems) }
     }
 
-    private func addList(_ url: URL, _ undo: UndoManager?) {
+    private func registerAdding(_ new: [BookItem], _ undo: UndoManager?) {
+        guard let undo, !new.isEmpty else { return }
+        undo.registerUndo(withTarget: self) { queue in
+            MainActor.assumeIsolated { queue.remove(new, undo, as: .add) }
+        }
+        BookItem.name(.add, undo)
+    }
+
+    /// Returns what was wrong with it.
+    private func addList(_ url: URL, _ undo: UndoManager?) -> Notice? {
         let folder = url.deletingLastPathComponent().standardizedFileURL.path
         let item =
             items.first { $0.source.standardizedFileURL.path == folder && $0.isEditable }
             ?? selected
-        guard let item, item.isEditable else {
-            notice = .noBook(url.lastPathComponent)
-            return
-        }
+        guard let item, item.isEditable else { return .noBook(url.lastPathComponent) }
         guard (try? item.useList(url, undo)) != nil else {
-            notice = .listWithoutBook(url.lastPathComponent)
-            return
+            return .listWithoutBook(url.lastPathComponent)
         }
         select([item])
+        return nil
     }
 
     /// Add books that the library folder offers.
-    func add(_ books: [LibraryBook]) {
+    func add(_ books: [LibraryBook], _ undo: UndoManager? = nil) {
+        let known = Set(items.map(\.id))
         for book in books { addBook(book.url, isFromLibrary: true) }
+        registerAdding(items.filter { !known.contains($0.id) }, undo)
     }
 
     private func addBook(_ url: URL, isFromLibrary: Bool = false) {
         let url = url.canonical
-        if let known = items.first(where: { $0.parts.contains { $0.path == url.path } }) {
+        let known = items.first { item in
+            if item.parts.contains(where: { $0.path == url.path }) { return true }
+            // The result of one in the list, usually dragged from here and dropped back.
+            guard case .done(let outcome) = item.phase,
+                outcome.output.lastPathComponent == url.lastPathComponent
+            else { return false }
+            return outcome.output.canonical.path == url.path
+        }
+        if let known {
             select([known])
             return
         }
@@ -265,13 +298,20 @@ public final class BookQueue {
             item.preferences = preferences
             // Undoing something in a book that is out of sight would go unnoticed.
             item.onRestore = { [weak self, weak item] in
-                if let self, let item { select([item]) }
+                if let self, let item { selectRestored(item) }
             }
             item.onReopen = { [weak self, weak item] in
                 if let self, let item { reopen(item) }
             }
         }
         items.insert(contentsOf: new, at: min(index, items.count))
+    }
+
+    /// All those that one undo changes.
+    private func selectRestored(_ item: BookItem) {
+        if restored.isEmpty { Task { restored = [] } }
+        restored.append(item)
+        select(restored)
     }
 
     private func analyse(_ item: BookItem, _ undo: UndoManager? = nil) {
@@ -336,8 +376,22 @@ public final class BookQueue {
     }
 
     /// Take everything in the folder as one book, although it does not look like it.
-    public func joinAsOneBook(_ item: BookItem) {
-        item.asOneBook = true
+    public func joinAsOneBook(_ item: BookItem, _ undo: UndoManager? = nil) {
+        read(item, asOneBook: true, undo)
+    }
+
+    private func read(_ item: BookItem, asOneBook: Bool, _ undo: UndoManager?) {
+        undo?.registerUndo(withTarget: self) { queue in
+            MainActor.assumeIsolated {
+                // While it is being converted it stays as it is.
+                guard !queue.isBusy(item) else { return }
+                if asOneBook { (item.plan, item.original) = (nil, nil) }
+                queue.read(item, asOneBook: !asOneBook, undo)
+                queue.selectRestored(item)
+            }
+        }
+        BookItem.name(.join, undo)
+        item.asOneBook = asOneBook
         analyse(item)
     }
 
@@ -362,50 +416,68 @@ public final class BookQueue {
     }
 
     /// The ones being converted stay.
-    public func remove(_ removed: [BookItem], _ undo: UndoManager? = nil) {
+    public func remove(
+        _ removed: [BookItem], _ undo: UndoManager? = nil, as action: BookItem.Action = .remove
+    ) {
         let removed = removed.filter { !isBusy($0) }
-        guard let first = removed.first,
-            let index = items.firstIndex(where: { $0.id == first.id })
-        else { return }
+        guard !removed.isEmpty else { return }
+        let next = neighbour(of: removed)
         let wasSelected = removed.contains { selection.contains($0.id) }
         undo?.beginUndoGrouping()
-        for item in removed { removeOne(item, undo) }
+        for item in removed { removeOne(item, undo, action) }
         undo?.endUndoGrouping()
         if wasSelected, selectedItems.isEmpty {
-            select(items.isEmpty ? [] : [items[min(index, items.count - 1)]])
+            select(next.map { [$0] } ?? [])
         }
         checkOutputs()
     }
 
-    private func removeOne(_ item: BookItem, _ undo: UndoManager?) {
+    /// The one that takes their place in the list as it is seen, in the same group if there is any.
+    private func neighbour(of removed: [BookItem]) -> BookItem? {
+        let ids = Set(removed.map(\.id))
+        let shown = BookItem.Group.allCases.flatMap { group in
+            found(in: group).map { (group: group, item: $0) }
+        }
+        guard let index = shown.firstIndex(where: { ids.contains($0.item.id) }) else { return nil }
+        let after = shown[index...].filter { !ids.contains($0.item.id) }
+        let before = shown[..<index]
+        return
+            (after.first { $0.group == shown[index].group }
+            ?? before.last { $0.group == shown[index].group } ?? after.first ?? before.last)?.item
+    }
+
+    private func removeOne(_ item: BookItem, _ undo: UndoManager?, _ action: BookItem.Action) {
         guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
         // It keeps the book itself, with everything edited in it and its own undo.
         undo?.registerUndo(withTarget: self) { queue in
-            MainActor.assumeIsolated { queue.putBack(item, at: index, undo) }
+            MainActor.assumeIsolated { queue.putBack(item, at: index, undo, action) }
         }
-        BookItem.name(.remove, undo)
+        BookItem.name(action, undo)
         analyses.removeValue(forKey: item.id)?.cancel()
         items.remove(at: index)
         batch.removeAll { $0 == item.id }
         selection.remove(item.id)
     }
 
-    private func putBack(_ item: BookItem, at index: Int, _ undo: UndoManager?) {
+    private func putBack(
+        _ item: BookItem, at index: Int, _ undo: UndoManager?, _ action: BookItem.Action
+    ) {
         guard !items.contains(where: { $0.id == item.id }) else { return }
         undo?.registerUndo(withTarget: self) { queue in
-            MainActor.assumeIsolated { queue.remove([item], undo) }
+            MainActor.assumeIsolated { queue.remove([item], undo, as: action) }
         }
-        BookItem.name(.remove, undo)
+        BookItem.name(action, undo)
         insert([item], at: index)
         // It may have been waiting for a batch that has ended.
         if item.phase == .waiting { item.phase = .editing }
         if item.plan == nil, item.analysisFailure == nil { analyse(item) }
-        select([item])
+        selectRestored(item)
         checkOutputs()
     }
 
+    /// Never those that the search hides.
     public func removeDone(_ undo: UndoManager? = nil) {
-        remove(items(in: .done), undo)
+        remove(found(in: .done), undo)
     }
 
     // MARK: Several books
@@ -438,9 +510,9 @@ public final class BookQueue {
 
         let index = items[..<first].count { item in !books.contains { $0.id == item.id } }
         undo?.beginUndoGrouping()
-        for book in books { removeOne(book, undo) }
+        for book in books { removeOne(book, undo, .join) }
         undo?.registerUndo(withTarget: self) { queue in
-            MainActor.assumeIsolated { queue.removeOne(joined, undo) }
+            MainActor.assumeIsolated { queue.removeOne(joined, undo, .join) }
         }
         BookItem.name(.join, undo)
         undo?.endUndoGrouping()
@@ -1128,7 +1200,8 @@ public final class BookQueue {
         let ready = books.filter { $0.group == .ready }
         for item in ready { item.phase = .waiting }
         if conversion != nil {
-            batch += ready.map(\.id)
+            // One that failed in this same batch is already in it.
+            batch += ready.map(\.id).filter { !batch.contains($0) }
             return
         }
         guard !ready.isEmpty else { return }
@@ -1147,9 +1220,7 @@ public final class BookQueue {
     }
 
     private func runBatch() async {
-        // Converting must not be cut short by the Mac going to sleep on its own.
-        let activity = ProcessInfo.processInfo.beginActivity(
-            options: [.userInitiated, .idleSystemSleepDisabled], reason: "Converting audiobooks")
+        stayAwake(true)
         batchStart = .now
         var summary = Summary()
         let atOnce = preferences.booksAtOnce
@@ -1165,7 +1236,7 @@ public final class BookQueue {
         }
         let wasStopped = Task.isCancelled
         for item in items(in: .waiting) { item.phase = .editing }
-        ProcessInfo.processInfo.endActivity(activity)
+        stayAwake(false)
         conversion = nil
         batch = []
         batchTimeLeft = nil
@@ -1178,7 +1249,14 @@ public final class BookQueue {
         var summary = Summary()
         while !Task.isCancelled {
             await finishComparing()
-            guard let item = nextWaiting() else { break }
+            guard let item = nextWaiting() else {
+                guard batch.contains(where: { self.item($0)?.phase == .waiting }) else { break }
+                // The user may take hours to come back.
+                if isWaitingForReview { stayAwake(false) }
+                try? await Task.sleep(for: .milliseconds(300))
+                continue
+            }
+            stayAwake(true)
             await convertOne(item, sharing: atOnce)
             switch item.phase {
             case .done(let outcome) where !outcome.hasWarnings: summary.done += 1
@@ -1190,8 +1268,28 @@ public final class BookQueue {
         return summary
     }
 
+    /// Converting must not be cut short by the Mac going to sleep on its own.
+    private func stayAwake(_ isOn: Bool) {
+        if isOn, activity == nil {
+            activity = ProcessInfo.processInfo.beginActivity(
+                options: [.userInitiated, .idleSystemSleepDisabled],
+                reason: "Converting audiobooks")
+        } else if !isOn, let current = activity {
+            ProcessInfo.processInfo.endActivity(current)
+            activity = nil
+        }
+    }
+
+    /// The batch has nothing left but the books that the user has open.
+    public var isWaitingForReview: Bool {
+        let books = batch.compactMap(item)
+        return isConverting && nextWaiting() == nil
+            && books.contains { $0.phase == .waiting }
+            && !books.contains { if case .converting = $0.phase { true } else { false } }
+    }
+
     private func nextWaiting() -> BookItem? {
-        batch.lazy.compactMap(item).first { $0.phase == .waiting }
+        batch.lazy.compactMap(item).first { $0.phase == .waiting && !isUnderReview($0) }
     }
 
     private func convertOne(_ item: BookItem, sharing atOnce: Int) async {

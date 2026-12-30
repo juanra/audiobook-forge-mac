@@ -4,7 +4,7 @@ The app has no account, no analytics and no server of its own.
 
 | To | When | What |
 |---|---|---|
-| Audible's catalogue and Audnexus | A book is added, or you search | Title and author, or the ASIN |
+| Audible's catalog and Audnexus | A book is added, or you search | Title and author, or the ASIN |
 | Audible's image server | A cover is downloaded | The address of the image |
 | Apple Books | You look for a better cover, or it is set to When Added | Title and author |
 | Libro.fm | The same | The ISBN |

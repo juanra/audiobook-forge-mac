@@ -20,3 +20,4 @@ In the chapters:
 | ⇧⌘E | Include or exclude |
 | ⌥⌘↑, ⌥⌘↓ | Move up or down |
 | ⌘C | Copy the selected chapters as text |
+| Esc | While you rename, bring the previous name back |

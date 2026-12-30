@@ -43,7 +43,7 @@ struct LibraryView: View {
                 Button("Close", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button {
-                    library.add(chosen)
+                    library.add(chosen, state.undo)
                     dismiss()
                 } label: {
                     if chosen.count > 1 { Text("Add \(chosen.count)") } else { Text("Add") }
@@ -52,14 +52,20 @@ struct LibraryView: View {
                 .disabled(chosen.isEmpty)
             }
         }
-        .padding(16)
+        .padding(Sheet.margin)
         .frame(minWidth: 580, idealWidth: 620, minHeight: 440)
     }
 
     @ViewBuilder private func list(_ offered: [LibraryBook], _ hidden: [LibraryBook]) -> some View {
         if offered.isEmpty, hidden.isEmpty {
             Group {
-                if library.state == .idle {
+                if library.state == .idle, !library.isComplete {
+                    ContentUnavailableView(
+                        "The search did not finish", systemImage: "books.vertical",
+                        description: Text("Look again to see the books that are not converted."))
+                } else if library.state == .idle, library.isEmpty {
+                    ContentUnavailableView("No audiobooks found", systemImage: "books.vertical")
+                } else if library.state == .idle {
                     ContentUnavailableView(
                         "Every book is converted or in the list", systemImage: "checkmark.circle")
                 } else {
@@ -117,20 +123,17 @@ struct LibraryStrip: View {
 
     var body: some View {
         if state.library.hasNews {
-            VStack(spacing: 0) {
-                Divider()
-                Button {
-                    state.isShowingLibrary = true
-                } label: {
-                    LibraryStatus(library: state.library, showsResult: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 9)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .help("Show the books that are not converted")
+            Button {
+                state.isShowingLibrary = true
+            } label: {
+                LibraryStatus(library: state.library, showsResult: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .contentShape(.rect)
             }
+            .buttonStyle(.plain)
+            .help("Show the books that are not converted")
         }
     }
 }

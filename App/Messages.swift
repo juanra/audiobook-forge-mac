@@ -87,9 +87,11 @@ struct MessageList: View {
         case .analysis(let failure):
             FailureMessage(item: item, failure: failure) {
                 if case .severalBooks = failure.kind {
-                    Button("Join as One Book") { state.queue.joinAsOneBook(item) }
+                    Button("Join as One Book") { state.queue.joinAsOneBook(item, state.undo) }
                 } else if case .emptyDisc = failure.kind {
-                    Button("Continue Without It") { state.queue.joinAsOneBook(item) }
+                    Button("Continue Without It") {
+                        state.queue.joinAsOneBook(item, state.undo)
+                    }
                 }
                 Button("Read Again") { state.queue.analyseAgain(item, state.undo) }
             }

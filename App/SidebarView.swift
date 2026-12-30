@@ -5,6 +5,7 @@ import SwiftUI
 struct SidebarView: View {
     let state: AppState
     @FocusState private var hasFocus: Bool
+    @FocusState private var isFinding: Bool
 
     var body: some View {
         @Bindable var queue = state.queue
@@ -44,6 +45,8 @@ struct SidebarView: View {
             text: $queue.filter, isPresented: $state.isSearchingList, placement: .sidebar,
             prompt: "Find a Book"
         )
+        .searchFocused($isFinding)
+        .onChange(of: state.findRequests) { isFinding = true }
         .onSubmit(of: .search) {
             if let first = found.lazy.flatMap(\.items).first { queue.selection = [first.id] }
         }
@@ -52,10 +55,18 @@ struct SidebarView: View {
                 ContentUnavailableView.search(text: queue.filter)
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { LibraryStrip(state: state) }
+        .safeAreaBar(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                if queue.cannotSave { SaveWarning() }
+                LibraryStrip(state: state)
+            }
+        }
         .contextMenu(forSelectionType: BookItem.ID.self) { ids in
             let books = queue.items.filter { ids.contains($0.id) }
             if !books.isEmpty { BookCommands(state: state, books: books) }
+        } primaryAction: { ids in
+            let outputs = queue.items.filter { ids.contains($0.id) }.compactMap(\.finishedOutput)
+            if !outputs.isEmpty { NSWorkspace.shared.activateFileViewerSelecting(outputs) }
         }
         .onDeleteCommand {
             // Never one that the search hides.
@@ -90,6 +101,21 @@ struct SidebarView: View {
         .menuIndicator(.hidden)
         .labelStyle(.iconOnly)
         .fixedSize()
+    }
+}
+
+private struct SaveWarning: View {
+    var body: some View {
+        Label {
+            Text("The list could not be saved. Free some space on the disk.")
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.caution)
+        }
+        .font(.callout)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
     }
 }
 

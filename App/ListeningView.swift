@@ -9,6 +9,9 @@ struct ListeningSheet: View {
     @Bindable var session: ListeningSession
     @Environment(\.dismiss) private var dismiss
     @State private var isLeaving = false
+    @State private var isStopping = false
+    /// Return belongs to the name while it is being corrected.
+    @FocusState private var isNaming: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -22,7 +25,7 @@ struct ListeningSheet: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(16)
+            .padding(Sheet.margin)
             Divider()
             HStack(spacing: 0) {
                 if session.isGroup {
@@ -33,39 +36,53 @@ struct ListeningSheet: View {
                     .frame(width: 210)
                     Divider()
                 }
-                ListeningView(state: state, book: session.current).id(session.current.item.id)
+                ListeningView(state: state, book: session.current, isNaming: $isNaming)
+                    .id(session.current.item.id)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             Divider()
             HStack {
+                if session.isWorking {
+                    Button("Continue in Background") { dismiss() }
+                        .help("Go on working in the window. The names wait in the toolbar.")
+                }
                 Spacer()
                 Button("Cancel", role: .cancel) {
-                    if session.hasNames { isLeaving = true } else { dismiss() }
+                    if session.hasNames { isLeaving = true } else { state.endListening() }
                 }
                 .keyboardShortcut(.cancelAction)
                 .confirmationDialog("Discard the names that were heard?", isPresented: $isLeaving) {
-                    Button("Discard Names", role: .destructive) { dismiss() }
+                    Button("Discard Names", role: .destructive) { state.endListening() }
                     Button("Keep Reviewing", role: .cancel) {}
                 } message: {
                     Text("The names and your corrections have not been used in the book.")
                 }
                 Button("Use \(session.chosenCount) Names") {
-                    session.apply(state.undo)
-                    dismiss()
+                    if session.isWorking { isStopping = true } else { use() }
                 }
-                .keyboardShortcut(.defaultAction)
+                .keyboardShortcut(isNaming ? nil : .defaultAction)
                 .disabled(session.chosenCount == 0)
+                .confirmationDialog(
+                    "Stop listening to the other books?", isPresented: $isStopping
+                ) {
+                    Button("Stop and Use Names") { use() }
+                    Button("Keep Listening", role: .cancel) {}
+                } message: {
+                    Text("Only the names heard until now would be used.")
+                }
             }
-            .padding(16)
+            .padding(Sheet.margin)
         }
         .frame(
             minWidth: session.isGroup ? 880 : 780, idealWidth: session.isGroup ? 960 : 860,
             minHeight: 460, idealHeight: 600
         )
-        .onDisappear {
-            session.stop()
-            state.listener.stop()
-        }
+        .onDisappear { state.listener.stop() }
+    }
+
+    private func use() {
+        session.apply(state.undo)
+        state.endListening()
     }
 
     private var selection: Binding<BookItem.ID?> {
@@ -91,6 +108,7 @@ struct ListeningSheet: View {
 private struct ListeningView: View {
     let state: AppState
     @Bindable var book: ChapterListening
+    let isNaming: FocusState<Bool>.Binding
     @State private var languages: [Locale] = []
     @State private var isChoosing = false
     @State private var isUseless = false
@@ -122,7 +140,7 @@ private struct ListeningView: View {
             if book.state == .ready { contentsMenu }
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(16)
+        .padding(Sheet.margin)
         .task {
             languages = await SpeechReader().languages()
                 .sorted {
@@ -247,9 +265,9 @@ private struct ListeningView: View {
             ContentUnavailableView(
                 "This Mac cannot transcribe this language", systemImage: "waveform.slash")
         case .failed(let reason):
-            ContentUnavailableView(
-                "The book could not be transcribed", systemImage: "waveform.slash",
-                description: Text(reason))
+            failure("The book could not be transcribed", reason)
+        case .notDownloaded(let reason):
+            failure("The speech model could not be downloaded", reason)
         case .ready:
             VStack(alignment: .leading, spacing: 8) {
                 Toggle(
@@ -263,6 +281,16 @@ private struct ListeningView: View {
         }
     }
 
+    private func failure(_ title: LocalizedStringKey, _ reason: String) -> some View {
+        ContentUnavailableView {
+            Label(title, systemImage: "waveform.slash")
+        } description: {
+            Text(verbatim: reason)
+        } actions: {
+            Button("Try Again") { book.tryAgain() }
+        }
+    }
+
     private var table: some View {
         Table($book.rows) {
             TableColumn(Text(Image(systemName: "checkmark")).accessibilityLabel("Use the name")) {
@@ -271,13 +299,13 @@ private struct ListeningView: View {
                     .labelsHidden()
                     .disabled(row.heard.isEmpty)
             }
-            .width(18)
+            .width(22)
             TableColumn("No.") { $row in
                 Text(row.number, format: .number).foregroundStyle(.secondary)
             }
             .width(26)
             .alignment(.trailing)
-            TableColumn(Text("").accessibilityLabel("Play")) { $row in play(row) }.width(18)
+            TableColumn(Text("").accessibilityLabel("Play")) { $row in play(row) }.width(22)
             TableColumn("Now") { $row in
                 Text(row.current).lineLimit(1).foregroundStyle(.secondary).help(row.current)
             }
@@ -311,6 +339,7 @@ private struct ListeningView: View {
                             })
                     )
                     .textFieldStyle(.plain)
+                    .focused(isNaming)
                     .help(row.heard)
                 }
             }

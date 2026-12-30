@@ -32,7 +32,7 @@ struct OrganizeView: View {
                 }
             }
         }
-        .padding(16)
+        .padding(Sheet.margin)
         .frame(minWidth: 520, idealWidth: 560, minHeight: 420)
     }
 

@@ -1,6 +1,6 @@
 ## Automatic search
 
-When you add a book, the app looks it up in Audible's catalogue through Audnexus. It fills in the book by itself only when the match is certain: the same ASIN, or the same title and author, and in both cases the same length. If two editions match equally well, or something does not fit, it asks you.
+When you add a book, the app looks it up in Audible's catalog through Audnexus. It fills in the book by itself only when the match is certain: the same ASIN, or the same title and author, and in both cases the same length. If two editions match equally well, or something does not fit, it asks you.
 
 - It fills in what is empty. What you typed is never changed.
 - The cover is replaced only when the new one is larger, and never one that you chose.
@@ -12,9 +12,9 @@ To search only when you ask, set **Details** to **On Demand** in Settings > Sear
 
 Choose **Search Online…** (the globe, or ⇧⌘F). You can type a title, an author, an ASIN or a link to the book in Audible.
 
-Each result shows its narrator and length, so you can tell editions apart. The length is the one of its chapters when they are known, because the one that the catalogue gives can be hours off.
+Each result shows its narrator and length, so you can tell editions apart. The length is the one of its chapters when they are known, because the one that the catalog gives can be hours off.
 
-Below, **Now** is what your book has and **New** what the catalogue has. Only what differs can be ticked, and what your book lacks is ticked already. The ASIN is one more detail, and brings the ISBN with it. Chapters are kept unless you choose the new names or times.
+Below, **Now** is what your book has and **New** what the catalog has. Only what differs can be ticked, and what your book lacks is ticked already. The ASIN is one more detail, and brings the ISBN with it. Chapters are kept unless you choose the new names or times.
 
 With several books selected, they are searched one after another and you confirm each one.
 
@@ -30,7 +30,8 @@ A folder or file with the ASIN in its name, such as `Dune [B002V1OF70]`, is foun
 
 The size is below the cover, with a warning when it is under 1000 pixels.
 
-- **Change…** or drop an image: JPEG or PNG. ⌥⌘V pastes one.
+- **Change…** opens a JPEG or PNG file. You can also drop an image, from Finder or from a web page, or paste it with ⌥⌘V.
+- A right click copies or removes it.
 - **Find a Better Cover…** asks the places that are turned on and shows what each one has, with its source and size. The largest is selected, but look at it: a larger image can be of another edition.
 
 | Place | How it finds the book |

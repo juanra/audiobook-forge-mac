@@ -4,11 +4,11 @@ Try a shorter title, only the author, or another region. With the ASIN, or a lin
 
 ## It has details but no chapters
 
-The catalogue does not have them, or its edition has another length than yours. Look at the other results of **Search Online…**, or use **Listen for the Names…**.
+The catalog does not have them, or its edition has another length than yours. Look at the other results of **Search Online…**, or use **Listen for the Names…**.
 
 ## All the chapters are called "Chapter 1", "Chapter 2"…
 
-That is what the catalogue has for some books. Use **Listen for the Names…**, with the EPUB if you have it.
+That is what the catalog has for some books. Use **Listen for the Names…**, with the EPUB if you have it.
 
 ## "…" needs access to its folder
 

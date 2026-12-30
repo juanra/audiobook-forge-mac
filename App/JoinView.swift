@@ -56,7 +56,7 @@ struct JoinView: View {
                 .keyboardShortcut(.defaultAction)
             }
         }
-        .padding(16)
+        .padding(Sheet.margin)
         .frame(minWidth: 460, minHeight: 320)
     }
 

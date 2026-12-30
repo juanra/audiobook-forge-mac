@@ -6,7 +6,10 @@ import Observation
 @MainActor @Observable
 public final class Listener {
     public private(set) var chapter: PlannedChapter.ID?
+    /// Why the last one could not be heard.
+    public var failure: String?
     @ObservationIgnored private let player = AVPlayer()
+    @ObservationIgnored private var status: NSKeyValueObservation?
     @ObservationIgnored private var item: BookItem?
     @ObservationIgnored private var ending: Task<Void, Never>?
     /// Only a part of the chapter was asked for.
@@ -65,6 +68,16 @@ public final class Listener {
                 to: CMTime(seconds: piece.range.lowerBound, preferredTimescale: 44_100),
                 toleranceBefore: .zero, toleranceAfter: .zero)
         }
+        status = playerItem.observe(\.status) { [weak self] item, _ in
+            guard item.status == .failed else { return }
+            let reason = item.error?.localizedDescription ?? ""
+            Task { @MainActor in
+                // Another may be playing by now.
+                guard let self, self.player.currentItem === item else { return }
+                self.stop()
+                self.failure = reason
+            }
+        }
         player.play()
         ending = Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(
@@ -86,6 +99,7 @@ public final class Listener {
 
     public func stop() {
         ending?.cancel()
+        status = nil
         player.pause()
         player.replaceCurrentItem(with: nil)
         chapter = nil

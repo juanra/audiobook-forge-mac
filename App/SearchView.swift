@@ -117,7 +117,7 @@ struct SearchView: View {
                     Button("Search") { search.search() }
                         .keyboardShortcut(isWriting ? .defaultAction : nil)
                         .disabled(!search.canSearch)
-                        .help("Only the title, the author or the ASIN is sent.")
+                        .help("Only the title, the author or the ASIN is sent, to Audible and Audnexus.")
                 }
             }
             .padding(20)
@@ -140,8 +140,12 @@ struct SearchView: View {
         // The list only exists once there are results. Without them, Return tries again.
         .onChange(of: search.state, initial: true) { _, state in
             switch state {
-            case .results: focus = search.candidates.isEmpty ? .title : .results
-            case .failed: focus = .title
+            case .results:
+                focus = search.candidates.isEmpty ? .title : .results
+                if search.candidates.isEmpty { Spoken.say(String(localized: "No matches")) }
+            case .failed(let error):
+                focus = .title
+                Spoken.say(String(localized: error.title))
             case .idle, .searching: break
             }
         }
@@ -169,7 +173,10 @@ struct SearchView: View {
             ProgressView("Searching…")
         case .failed(let error):
             ContentUnavailableView {
-                Label(error.title, systemImage: "wifi.exclamationmark")
+                Label(
+                    error.title,
+                    systemImage: error == .offline
+                        ? "wifi.exclamationmark" : "exclamationmark.triangle")
             } description: {
                 Text(error.advice)
             } actions: {
@@ -180,7 +187,7 @@ struct SearchView: View {
                 Label("No matches", systemImage: "magnifyingglass")
             } description: {
                 if search.isASINMissing {
-                    Text("The ASIN of this book is not in the catalogue of \(search.region.name).")
+                    Text("The ASIN of this book is not in the catalog of \(search.region.name).")
                 } else {
                     Text("Try a shorter title, only the author, or another region.")
                 }
@@ -188,7 +195,7 @@ struct SearchView: View {
         case .results:
             VStack(spacing: 0) {
                 if search.isASINMissing {
-                    Text("The ASIN of this book is not in the catalogue of \(search.region.name).")
+                    Text("The ASIN of this book is not in the catalog of \(search.region.name).")
                         .foregroundStyle(.secondary)
                         .padding(8)
                 }
@@ -380,15 +387,19 @@ private struct ChoiceView: View {
             ComparisonRow {
                 Text("Cover")
             } current: {
-                CoverSample(
+                let now = CoverSample(
                     name: nil, cover: search.item.plan?.cover, source: search.item.coverSource,
                     item: search.item, size: 96)
+                now.accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Now: \(now.facts)")
             } proposed: {
                 switch search.coverState {
                 case .ready:
-                    CoverSample(
+                    let new = CoverSample(
                         name: nil, cover: search.cover, source: .audible, item: search.item,
                         size: 96)
+                    new.accessibilityElement(children: .ignore)
+                        .accessibilityLabel("New: \(new.facts)")
                 case .loading:
                     ProgressView().controlSize(.small).frame(width: 96, height: 96)
                         .accessibilityLabel("Loading the cover…")

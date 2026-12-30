@@ -15,7 +15,7 @@ In Settings > Files, **Save in**:
 
 ## Naming files
 
-The name is in the details of each book, where you can type another. The menu next to it (**Aa**) chooses a template for that book, and **File name** in Settings chooses the one for all.
+The name is in the inspector, on the right, where you can type another. The menu next to it (**Aa**) chooses a template for that book, and **File name** in Settings chooses the one for all.
 
 You can write your own: Settings > Files > **New Template…**
 

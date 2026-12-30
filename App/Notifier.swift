@@ -3,6 +3,15 @@ import AppKit
 import ForgeModel
 import UserNotifications
 
+/// What changes on screen and VoiceOver would not notice.
+enum Spoken {
+    static func say(_ text: String) {
+        var words = AttributedString(text)
+        words.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(words).post()
+    }
+}
+
 /// Says that a long job ended, only if the user wants it and is elsewhere.
 @Observable
 final class Notifier: NSObject {
@@ -48,21 +57,30 @@ final class Notifier: NSObject {
     }
 
     func announce(_ summary: BookQueue.Summary) {
-        send("batch", "Audiobooks finished", String(localized: summary.text))
+        let finished = summary.done + summary.withWarnings
+        let title: LocalizedStringResource =
+            if summary.failed == 0 {
+                "Audiobooks finished"
+            } else if finished == 0 {
+                "No audiobook could be finished"
+            } else {
+                "Some audiobooks could not be finished"
+            }
+        send("batch", title, String(localized: summary.text))
     }
 
     func announce(_ session: ListeningSession) {
         // Each one may have names to review, need its language or have failed.
         let lines = session.books.map { "\($0.item.title): \(String(localized: $0.status))" }
-        send("listening", "Listen for the Names", lines.joined(separator: "\n"))
+        send(
+            "listening", session.hasNames ? "Names ready to review" : "No names were heard",
+            lines.joined(separator: "\n"))
     }
 
     private func send(_ id: String, _ title: LocalizedStringResource, _ text: String) {
         guard !NSApp.isActive else {
             // The window says it, but VoiceOver only reads what it is on.
-            var words = AttributedString("\(String(localized: title)). \(text)")
-            words.accessibilitySpeechAnnouncementPriority = .high
-            AccessibilityNotification.Announcement(words).post()
+            Spoken.say("\(String(localized: title)). \(text)")
             return
         }
         guard isOn else { return }

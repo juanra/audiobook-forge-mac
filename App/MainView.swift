@@ -17,7 +17,7 @@ struct MainView: View {
                 Task { await state.add(urls) }
                 return true
             } isTargeted: {
-                isTargeted = $0
+                isTargeted = $0 && state.canTake(Self.dragged)
             }
             .overlay {
                 if isTargeted {
@@ -29,11 +29,11 @@ struct MainView: View {
             }
             .toolbar {
                 ToolbarItem {
-                    Button("Add Folders", systemImage: "plus") { state.isAdding = true }
+                    Button("Add Folders…", systemImage: "plus") { state.addFolders() }
                         .help("Add folders with audio")
                 }
             }
-            .navigationTitle(queue.selected?.title ?? "Audiobook Forge")
+            .navigationTitle(title)
             .navigationSubtitle(subtitle)
             .fileImporter(
                 isPresented: $state.isAdding,
@@ -58,7 +58,15 @@ struct MainView: View {
                     if case .success(let url) = result { state.organize(url) }
                 }
             }
-            .sheet(item: $state.listening) { ListeningSheet(state: state, session: $0) }
+            .sheet(isPresented: $state.isShowingListening) {
+                if let session = state.listening {
+                    ListeningSheet(state: state, session: session)
+                        .modifier(PlaybackAlert(listener: state.listener))
+                }
+            }
+            .modifier(PlaybackAlert(listener: state.listener, isOn: !state.isShowingListening))
+            .frame(minWidth: minimumWidth, minHeight: 520)
+            .onDisappear { state.listener.stop() }
             .sheet(item: $state.chapterImport) { ChapterImportView(file: $0, undo: state.undo) }
             .alert(
                 queue.notice?.title ?? "",
@@ -80,10 +88,28 @@ struct MainView: View {
             }
     }
 
+    /// What each visible column needs, so that hiding them leaves room for another window.
+    private var minimumWidth: CGFloat {
+        guard !queue.items.isEmpty else { return 560 }
+        return max(560, 420 + (state.columns == .detailOnly ? 0 : 230) + (showsInspector ? 290 : 0))
+    }
+
+    /// Before they are dropped only the pasteboard of the drag knows them.
+    private static var dragged: [URL] {
+        NSPasteboard(name: .drag).readObjects(
+            forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    }
+
+    private var title: Text {
+        if let item = queue.selected { return Text(verbatim: item.title) }
+        return queue.selection.count > 1
+            ? Text("\(queue.selection.count) books selected") : Text("Audiobook Forge")
+    }
+
     @ViewBuilder private var content: some View {
         if queue.items.isEmpty {
-            EmptyQueueView { state.isAdding = true }
-                .safeAreaInset(edge: .bottom, spacing: 0) { LibraryStrip(state: state) }
+            EmptyQueueView { state.addFolders() }
+                .safeAreaBar(edge: .bottom, spacing: 0) { LibraryStrip(state: state) }
         } else {
             NavigationSplitView(columnVisibility: $state.columns) {
                 SidebarView(state: state)
@@ -131,9 +157,14 @@ struct MainView: View {
                 Button("Search Online…", systemImage: "globe") { state.startSearch(books) }
                     .disabled(!state.canSearch(books))
                     .help("Search online for the details, cover and chapters")
-                Button("Listen for the Names…", systemImage: "ear") { state.listenForNames(books) }
+                // The one that is under way has its own button.
+                if state.listening == nil || state.isShowingListening {
+                    Button("Listen for the Names…", systemImage: "ear") {
+                        state.listenForNames(books)
+                    }
                     .disabled(!state.canListen(books))
                     .help("Listen for the names of the chapters")
+                }
             }
         } else {
             ToolbarItemGroup {
@@ -145,11 +176,32 @@ struct MainView: View {
                     .help("Open in Books")
             }
         }
-        if !queue.failed.isEmpty, !queue.isConverting {
+        if !queue.failed.isEmpty {
             ToolbarSpacer(.fixed)
             ToolbarItem {
-                Button("Retry Failed", systemImage: "arrow.clockwise") { queue.retryFailed() }
-                    .help("Retry Failed")
+                Button("Retry Failed Books", systemImage: "arrow.clockwise") { queue.retryFailed() }
+                    .help("Retry Failed Books")
+            }
+        }
+        if let session = state.listening, !state.isShowingListening {
+            ToolbarSpacer(.fixed)
+            ToolbarItem {
+                Button {
+                    state.isShowingListening = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "ear")
+                        if session.isWorking {
+                            ProgressView(value: session.fraction).frame(width: 60)
+                        } else {
+                            Text("Review Names")
+                        }
+                    }
+                    .padding(.horizontal, 6)
+                }
+                .accessibilityLabel(
+                    session.isWorking ? Text("Listening for the names") : Text("Review Names"))
+                .help("Show the names heard until now")
             }
         }
         ToolbarSpacer(.fixed)
@@ -161,26 +213,36 @@ struct MainView: View {
                     .accessibilityLabel("Progress of all the books")
                     .help(subtitle)
             }
-            ToolbarItem {
-                Button("Stop", systemImage: "stop.fill") { Task { await queue.stop() } }
-                    .help("Stop. Finished books are kept.")
-            }
+            essential(
+                ToolbarItem {
+                    Button("Stop", systemImage: "stop.fill") { Task { await queue.stop() } }
+                        .help("Stop. Finished books are kept.")
+                })
         } else {
-            ToolbarItem {
-                WorkButton(queue: queue, books: queue.convertible, isForAll: true)
-                    .buttonStyle(.borderedProminent)
-            }
+            essential(
+                ToolbarItem {
+                    WorkButton(state: state, books: queue.convertible, isForAll: true)
+                        .buttonStyle(.borderedProminent)
+                })
         }
         ToolbarSpacer(.fixed)
         ToolbarItem {
-            Button("Details", systemImage: "sidebar.trailing") { showsInspector.toggle() }
-                .help("Show or hide the details")
+            Button("Inspector", systemImage: "sidebar.trailing") { showsInspector.toggle() }
+                .help("Show or hide the inspector")
         }
     }
 
+    /// The last ones to go to the overflow menu of a narrow window.
+    @ToolbarContentBuilder private func essential(
+        _ item: some ToolbarContent
+    ) -> some ToolbarContent {
+        if #available(macOS 26.1, *) { item.visibilityPriority(.high) } else { item }
+    }
+
     private var subtitle: Text {
+        if queue.isWaitingForReview { return Text("Waiting for the book that you are reviewing") }
         if queue.isConverting {
-            let position = Text("Book \(max(1, queue.batchPosition)) of \(queue.batch.count)")
+            let position = Text("Processing book \(max(1, queue.batchPosition)) of \(queue.batch.count)")
             guard let left = queue.batchTimeLeft else { return position }
             return Text("\(position) · about \(left.roughly) left")
         }
@@ -188,6 +250,25 @@ struct MainView: View {
         let facts = Text("\(plan.includedChapters.count) chapters, \(plan.duration.asLength)")
         guard let author = plan.tags.artist, !author.isEmpty else { return facts }
         return Text("\(author) · \(facts)")
+    }
+}
+
+/// Says why a chapter could not be heard, in the window or in the sheet over it.
+struct PlaybackAlert: ViewModifier {
+    @Bindable var listener: Listener
+    var isOn = true
+
+    func body(content: Content) -> some View {
+        content.alert(
+            "The chapter could not be played",
+            isPresented: Binding(
+                get: { isOn && listener.failure != nil },
+                set: { if !$0 { listener.failure = nil } }),
+            presenting: listener.failure
+        ) { _ in
+        } message: {
+            Text(verbatim: $0)
+        }
     }
 }
 
@@ -258,8 +339,9 @@ private struct EmptyQueueView: View {
                 "Each folder becomes an audiobook with chapters. It can have MP3, M4A, FLAC or M4B files."
             )
         } actions: {
-            Button("Choose Folders…", action: add)
+            Button("Add Folders…", action: add)
                 .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
                 .controlSize(.large)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

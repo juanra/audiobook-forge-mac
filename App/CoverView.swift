@@ -69,6 +69,13 @@ struct CoverSample: View {
     let item: BookItem
     let size: CGFloat
 
+    /// What only its place says, for VoiceOver.
+    var facts: String {
+        let pixels = cover?.pixels.map { "\($0.width.formatted()) × \($0.height.formatted())" }
+        let facts = [source.map { String(localized: $0.name) }, pixels].compactMap(\.self)
+        return facts.isEmpty ? String(localized: "No cover") : facts.formatted()
+    }
+
     var body: some View {
         VStack(spacing: 3) {
             CoverView(cover: cover, title: item.title, initials: item.initials, size: size)
@@ -78,7 +85,7 @@ struct CoverSample: View {
                     .foregroundStyle(name == nil ? .primary : .secondary)
             }
             if let size = cover?.pixels {
-                Text(verbatim: "\(size.width) × \(size.height)")
+                Text(verbatim: "\(size.width.formatted()) × \(size.height.formatted())")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

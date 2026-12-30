@@ -10,11 +10,16 @@ import Testing
 private final class FakeReader: SpeechReading {
     let texts: [String]
     let answers: [String: SpeechAvailability]
-    private let state = Mutex((asked: [Range<Double>](), downloaded: [String]()))
+    /// Fails the first time.
+    let failsOnce: Bool
+    private let state = Mutex((asked: [Range<Double>](), downloaded: [String](), downloads: 0))
     var asked: [Range<Double>] { state.withLock { $0.asked } }
     var downloaded: [String] { state.withLock { $0.downloaded } }
 
-    init(_ texts: [String], _ answers: [String: SpeechAvailability] = ["en_US": .ready]) {
+    init(_ texts: [String], _ answers: [String: SpeechAvailability] = ["en_US": .ready],
+        failsOnce: Bool = false
+    ) {
+        self.failsOnce = failsOnce
         self.texts = texts
         self.answers = answers
     }
@@ -32,6 +37,11 @@ private final class FakeReader: SpeechReading {
 
     func download(_ language: Locale, progress: @escaping @Sendable (Double) -> Void) async throws {
         progress(0.5)
+        let isFirst = state.withLock {
+            $0.downloads += 1
+            return $0.downloads == 1
+        }
+        if failsOnce, isFirst { throw CocoaError(.fileNoSuchFile) }
         state.withLock { $0.downloaded.append(language.identifier) }
     }
 
@@ -248,6 +258,25 @@ private final class FakeReader: SpeechReading {
         book.use(Locale(identifier: "ja_JP"))
         try await until { book.state == .unavailable }
         #expect(book.rows.isEmpty)
+    }
+
+    @Test func triesAgainAfterAFailure() async throws {
+        let library = try Library()
+        let item = try await item(library)
+        let reader = FakeReader(names, ["en_US": .needsDownload], failsOnce: true)
+        let book = ChapterListening(item: item, reader: reader)
+        await book.run()
+        book.download()
+        try await until { if case .notDownloaded = book.state { true } else { false } }
+        book.tryAgain()
+        try await until { book.state == .ready }
+
+        let broken = FakeReader([])
+        let other = ChapterListening(item: item, reader: broken)
+        await other.run()
+        let asked = broken.asked.count
+        other.tryAgain()
+        try await until { broken.asked.count > asked }
     }
 
     @Test func tellsWhenItCannot() async throws {

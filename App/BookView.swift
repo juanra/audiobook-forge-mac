@@ -47,7 +47,7 @@ struct BookView: View {
             Text($0.advice)
         }
         .alert("Your chapters do not fit the files any more", isPresented: asksToDiscard) {
-            Button("Keep My Chapters", role: .cancel) {
+            Button("Keep Your Chapters", role: .cancel) {
                 state.queue.answerReread(item, losingEdits: false, state.undo)
             }
             Button("Discard and Read Again", role: .destructive) {

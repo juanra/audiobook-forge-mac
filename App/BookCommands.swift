@@ -1,3 +1,4 @@
+import ForgeEngine
 import ForgeModel
 import SwiftUI
 
@@ -12,7 +13,7 @@ struct BookCommands: View {
     private var outputs: [URL] { books.compactMap(\.finishedOutput) }
 
     var body: some View {
-        offer(books.contains { $0.group == .ready }) { WorkButton(queue: queue, books: books) }
+        offer(books.contains { $0.group == .ready }) { WorkButton(state: state, books: books) }
         offer(state.canSearch(books)) {
             Button("Search Online…", systemImage: "globe") { state.startSearch(books) }
                 .keyboardShortcut(hasShortcuts ? .init("f", modifiers: [.command, .shift]) : nil)
@@ -61,14 +62,19 @@ struct BookCommands: View {
                 }
             }
             offer(!books.isEmpty) {
-                Button("Save Report…", systemImage: "doc.text") { state.report = ReportFile(books) }
+                Button("Save Report…", systemImage: "doc.text") {
+                    state.showWindow()
+                    state.report = ReportFile(books)
+                }
             }
         }
         Section {
             // Delete does it in the list. With Command it would also act from a text field.
-            offer(!books.allSatisfy(queue.isBusy)) {
+            // Never one that the search hides.
+            let shown = books.filter { $0.has(queue.filter) }
+            offer(!shown.allSatisfy(queue.isBusy)) {
                 Button("Remove from List", systemImage: "minus.circle") {
-                    queue.remove(books, state.undo)
+                    queue.remove(shown, state.undo)
                 }
             }
         }
@@ -78,16 +84,18 @@ struct BookCommands: View {
     @ViewBuilder private func offer(
         _ isPossible: Bool, @ViewBuilder _ command: () -> some View
     ) -> some View {
-        if isPossible || hasShortcuts { command().disabled(!isPossible) }
+        if isPossible || hasShortcuts { command().disabled(!isPossible || state.hasSheet) }
     }
 }
 
 /// Starts the work on some books, and says which one it is.
 struct WorkButton: View {
-    let queue: BookQueue
+    let state: AppState
     let books: [BookItem]
     /// The one of the toolbar, which is for the whole list and not for what is selected.
     var isForAll = false
+
+    private var queue: BookQueue { state.queue }
 
     var body: some View {
         let ready = books.filter { $0.group == .ready }
@@ -96,7 +104,7 @@ struct WorkButton: View {
         let isElsewhere = isForAll && ready.map(\.id) != queue.selectedItems.map(\.id)
         let title = label.title(alwaysCounting: isElsewhere)
         Button {
-            queue.convert(ready)
+            state.process(ready)
         } label: {
             if isForAll {
                 // The toolbar lays out a `Label` its own way, off centre in a filled button.
@@ -124,6 +132,11 @@ struct WorkButton: View {
 }
 
 enum Pasteboard {
+    /// Of a picture in a format that a cover cannot have.
+    static func png(_ data: Data) -> Data? {
+        NSBitmapImageRep(data: data)?.representation(using: .png, properties: [:])
+    }
+
     static func copy(_ urls: [URL]) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.writeObjects(urls as [NSURL])
@@ -134,6 +147,11 @@ enum Pasteboard {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
+    static func copy(_ cover: CoverArt) {
+        NSPasteboard.general.clearContents()
+        if let image = NSImage(data: cover.data) { NSPasteboard.general.writeObjects([image]) }
+    }
+
     /// A picture copied from a page or an app, or its file.
     static var image: Data? {
         let board = NSPasteboard.general
@@ -141,7 +159,6 @@ enum Pasteboard {
         for type in [NSPasteboard.PasteboardType("public.jpeg"), .png] {
             if let data = board.data(forType: type) { return data }
         }
-        return board.data(forType: .tiff).flatMap(NSBitmapImageRep.init)?
-            .representation(using: .png, properties: [:])
+        return board.data(forType: .tiff).flatMap(png)
     }
 }

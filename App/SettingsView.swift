@@ -114,6 +114,7 @@ extension EnvironmentValues {
 private struct FoundSetting: ViewModifier {
     let setting: Setting
     @Environment(\.foundSetting) private var found
+    @AccessibilityFocusState private var isHeard: Bool
 
     func body(content: Content) -> some View {
         content
@@ -122,9 +123,12 @@ private struct FoundSetting: ViewModifier {
             .background {
                 if found == setting {
                     RoundedRectangle(cornerRadius: 8).fill(.tint.opacity(0.25))
+                        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.tint) }
                         .padding(.horizontal, -7).padding(.vertical, -5)
                 }
             }
+            .accessibilityFocused($isHeard)
+            .onChange(of: found, initial: true) { if found == setting { isHeard = true } }
     }
 }
 
@@ -140,6 +144,7 @@ struct SettingsView: View {
     @AppStorage("settingsPane") private var pane = SettingsPane.general
     @State private var query = ""
     @State private var found: Setting?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isSearching: Bool { !query.allSatisfy(\.isWhitespace) }
 
@@ -168,7 +173,11 @@ struct SettingsView: View {
                     guard let found else { return }
                     pane = found.pane
                     // Once its pane is there.
-                    Task { withAnimation { scroll.scrollTo(found, anchor: .center) } }
+                    Task {
+                        withAnimation(reduceMotion ? nil : .default) {
+                            scroll.scrollTo(found, anchor: .center)
+                        }
+                    }
                 }
             }
             .navigationTitle(pane.title)
@@ -312,7 +321,7 @@ private struct GeneralPane: View {
         switch state.notifier.permission {
         case .notAsked:
             LabeledContent("macOS needs your permission.") {
-                Button("Allow…") { state.notifier.ask() }
+                Button("Continue…") { state.notifier.ask() }
             }
         case .denied:
             LabeledContent("Notifications are turned off in System Settings.") {
@@ -608,6 +617,10 @@ private struct ConversionPane: View {
             .setting(.volume)
         }
         Section {
+            if queue.isConverting {
+                Text("These two can change when the books in progress are finished.")
+                    .foregroundStyle(.secondary)
+            }
             Picker("Books at once", selection: $preferences.booksAtOnce) {
                 ForEach(Preferences.booksAtOnceRange, id: \.self) {
                     Text($0, format: .number).tag($0)
@@ -647,7 +660,7 @@ private struct SearchPane: View {
             } label: {
                 Text("Details")
                 Text(
-                    "Sends its title and author, or its ASIN. A certain match fills in what is missing. You review the rest."
+                    "Sends its title and author, or its ASIN, to Audible and Audnexus. A certain match fills in what is missing. You review the rest."
                 )
             }
             .setting(.onlineDetails)
@@ -756,9 +769,9 @@ private struct ChaptersPane: View {
         Section {
             Picker(selection: $preferences.chapters) {
                 Text("Automatic").tag(PreferredChapters.automatic)
-                Text("File names").tag(PreferredChapters.fileNames)
+                Text("File Names").tag(PreferredChapters.fileNames)
                 Text("Playlist or Cue Sheet").tag(PreferredChapters.list)
-                Text("One chapter").tag(PreferredChapters.none)
+                Text("One Chapter").tag(PreferredChapters.none)
             } label: {
                 Text("Chapters of new books")
                 Text("Files that already have chapters keep them.")

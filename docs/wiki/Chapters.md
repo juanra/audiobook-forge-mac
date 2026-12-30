@@ -4,14 +4,14 @@
 
 | Source | What it is |
 |---|---|
-| **File names** | One chapter for each file, named like the file |
-| **File tags** | One chapter for each file, named by its title tag |
-| **Chapters in the files** | The ones that an M4B, M4A or MP3 already has |
+| **File Names** | One chapter for each file, named like the file |
+| **File Tags** | One chapter for each file, named by its title tag |
+| **Chapters in the Files** | The ones that an M4B, M4A or MP3 already has |
 | **A playlist or cue sheet** | M3U, M3U8 or CUE files found with the book |
 | **From a File…** | A playlist, a cue sheet, a text file or an EPUB, from anywhere |
-| **Internet** | The ones in the catalogue, after a search |
+| **Internet** | The ones in the catalog, after a search |
 | **Names Heard** | What the narrator says, after listening |
-| **One chapter** | The whole book |
+| **One Chapter** | The whole book |
 
 Each source keeps your changes to its list, so you can go from one to another and back. **Discard Changes to Chapters** returns to the original.
 
@@ -19,7 +19,7 @@ Files that already have chapters keep them. For the others, the tags are used on
 
 ## Editing them
 
-- **Rename:** select a chapter and press Return.
+- **Rename:** select a chapter and press Return. Esc brings the previous name back.
 - **Move:** drag it, or press ⌥⌘↑ and ⌥⌘↓. The audio moves with it.
 - **Leave out:** untick it, or press ⇧⌘E. That part will not be in the book.
 - **Play:** press the triangle, or Space.
@@ -34,6 +34,8 @@ Many audiobooks only have "Chapter 1", "Chapter 2"… The app can listen to how 
 2. If the app does not know the language of the book, choose it. The first time with a language, macOS may need to download its speech model: press **Download**.
 3. Review what was heard. The play button lets you check each one.
 4. Tick the names you want and press **Use … Names**. The box above the list ticks or unticks all of them.
+
+Listening can take a while. **Continue in Background** hides the window, and the ear in the toolbar brings it back. A book that you are reviewing is not converted until you finish with it.
 
 Names that the app is not sure about are marked and start unticked. It also recognizes openings such as "Opening Credits", "Introduction" or "Preface", which often push the numbers off by one.
 
@@ -80,4 +82,4 @@ You can choose to use only the names, or the names and the times.
 
 ## From the internet
 
-They come with the search of the book. When the number of chapters is the same, only the names are used. When your book is one long file, it can be divided at the times of the catalogue. The app moves each cut to the nearest pause in your audio, so no word is cut in half, and tells you when the lengths do not fit.
+They come with the search of the book. When the number of chapters is the same, only the names are used. When your book is one long file, it can be divided at the times of the catalog. The app moves each cut to the nearest pause in your audio, so no word is cut in half, and tells you when the lengths do not fit.

@@ -254,15 +254,15 @@ extension ListError {
 extension ChapterSource {
     var name: LocalizedStringResource {
         switch self {
-        case .fileNames: "File names"
-        case .fileTitles: "File tags"
-        case .embedded: "Chapters in the files"
+        case .fileNames: "File Names"
+        case .fileTitles: "File Tags"
+        case .embedded: "Chapters in the Files"
         case .list(let url): "\(url.lastPathComponent)"
         case .names(let url): "\(url.lastPathComponent)"
         case .times(let url): "\(url.lastPathComponent), with its times"
         case .internet: "Internet"
         case .heard: "Names Heard"
-        case .whole: "One chapter"
+        case .whole: "One Chapter"
         }
     }
 
@@ -332,7 +332,8 @@ extension BookQueue.Notice {
         switch self {
         case .nothingFound: "No audiobooks found"
         case .looseTracks: "Add the folder, not its files"
-        case .cannotRead(let name): "Cannot open “\(name)”"
+        case .cannotRead(let names): "Cannot open \(names.formatted())"
+        case .several: "Some items could not be added"
         case .listWithoutBook(let name): "“\(name)” does not match the book"
         case .noBook(let name): "There is no book for “\(name)”"
         case .nameTaken(let name): "“\(name)” already exists"
@@ -355,6 +356,9 @@ extension BookQueue.Notice {
             "The saved details were damaged. Add the missing folders again. The other books are complete."
         case .nameTaken: "The file keeps its name. Write another one."
         case .cannotRename: "Check that it is still there and that you can change its folder in Finder."
+        case .several(let notices):
+            // Each one with its reason, as they would be alone.
+            "\(notices.map { "\(String(localized: $0.title)). \(String(localized: $0.message))" }.joined(separator: "\n\n"))"
         case .cannotRead: "Check that you have permission to open it in Finder."
         }
     }
@@ -422,7 +426,7 @@ extension ChapterProposal {
         if marks != nil, let fit {
             return fit.isCertain
                 ? "Your book has \(bookCount) chapters and this one has \(catalogueCount). There is a pause in your audio at each of its \(fit.cuts.count) changes of chapter."
-                : "Your book has \(bookCount) chapters and this one has \(catalogueCount). \(fit.matched) of its \(fit.cuts.count) changes of chapter are in a pause of your audio. Some may be out of place."
+                : "Your book has \(bookCount) chapters and this one has \(catalogueCount). Your audio pauses at \(fit.matched) of its \(fit.cuts.count) changes of chapter. Some may be out of place."
         }
         if marks != nil {
             return
@@ -430,7 +434,7 @@ extension ChapterProposal {
         }
         if !isAccurate {
             return
-                "Your book has \(bookCount) chapters and this one has \(catalogueCount), and the catalogue does not guarantee its times."
+                "Your book has \(bookCount) chapters and this one has \(catalogueCount), and the catalog does not guarantee its times."
         }
         return difference > 0
             ? "Your book has \(bookCount) chapters and this one has \(catalogueCount). Your audio is \(max(1, difference).asLength) longer, so the times do not fit."
@@ -449,6 +453,7 @@ extension ChapterListening {
         case .ready: "\(chosen.count) of \(rows.count) chosen"
         case .unavailable: "This Mac cannot transcribe this language"
         case .failed: "The book could not be transcribed"
+        case .notDownloaded: "The speech model could not be downloaded"
         }
     }
 }
@@ -456,7 +461,7 @@ extension ChapterListening {
 extension MetadataSearch.ChapterChoice {
     var name: LocalizedStringResource {
         switch self {
-        case .keep: "Keep my chapters"
+        case .keep: "Keep your chapters"
         case .names: "Use the new names"
         case .marks: "Use the new names and times"
         }
@@ -527,6 +532,7 @@ extension BookItem.Action {
         case .hearNames: "Use of Names Heard"
         case .online: "Search Online"
         case .readAgain: "Read Again"
+        case .add: "Add Books"
         case .remove: "Remove from List"
         case .join: "Join as One Book"
         case .organize: "Organize Library"
@@ -591,4 +597,9 @@ extension CoverSource {
 extension ShapeStyle where Self == Color {
     /// Orange that can be read as text on a light background too.
     static var caution: Color { Color("Caution") }
+}
+
+enum Sheet {
+    /// Around what every sheet has inside.
+    static let margin: CGFloat = 20
 }

@@ -22,6 +22,10 @@ public final class LibraryFolder {
     public private(set) var url: URL?
     /// Folders inside it that could not be listed the last time.
     public private(set) var unreadable = 0
+    /// False until a search gets to the end.
+    public private(set) var isComplete = false
+    /// Whether there is any book in it at all, converted or not.
+    public var isEmpty: Bool { found.isEmpty }
     private var found: [LibraryBook] = [] {
         didSet {
             let signatures = Dictionary(grouping: found.compactMap(\.signature)) { $0 }
@@ -94,6 +98,7 @@ public final class LibraryFolder {
         stop()
         for key in ["library", "libraryName"] { defaults.removeObject(forKey: key) }
         (name, url, found, unreadable, state) = (nil, nil, [], 0, .idle)
+        isComplete = false
     }
 
     /// Look for books again, from the beginning.
@@ -128,6 +133,7 @@ public final class LibraryFolder {
                     self.url = url
                     found = scan.books
                     unreadable = scan.unreadable.count
+                    isComplete = true
                     state = .idle
                 case .success(nil): state = .notConnected
                 case .failure: state = .unreadable
@@ -149,7 +155,7 @@ public final class LibraryFolder {
         if state == .notConnected { look() }
     }
 
-    public func add(_ books: [LibraryBook]) { queue.add(books) }
+    public func add(_ books: [LibraryBook], _ undo: UndoManager? = nil) { queue.add(books, undo) }
 
     public func setDismissed(_ isDismissed: Bool, _ books: [LibraryBook]) {
         queue.history.setDismissed(isDismissed, books.map { ($0, isUnique($0)) })

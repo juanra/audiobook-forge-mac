@@ -32,6 +32,8 @@ Open them with ⌘, and type in **Search** to find one.
 | Books at once | 2 | From 1 to 4 |
 | Files of each book at once | Automatic | Or from 1 to 16 |
 
+The last two cannot change while books are being processed.
+
 ## Chapters and Covers
 
 | Setting | Starts at | What it does |

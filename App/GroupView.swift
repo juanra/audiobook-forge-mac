@@ -44,7 +44,7 @@ struct GroupView: View {
     }
 
     @ViewBuilder private func actions(_ books: [BookItem]) -> some View {
-        WorkButton(queue: queue, books: books).buttonStyle(.borderedProminent)
+        WorkButton(state: state, books: books).buttonStyle(.borderedProminent)
         Button("Search Online…", systemImage: "globe") { state.startSearch(books) }
             .disabled(!state.canSearch(books))
         Button("Listen for the Names…", systemImage: "ear") { state.listenForNames(books) }

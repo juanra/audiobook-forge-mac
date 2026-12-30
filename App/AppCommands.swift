@@ -16,61 +16,65 @@ struct AppCommands: Commands {
             .disabled(!state.updates.canCheck)
         }
         CommandGroup(replacing: .newItem) {
-            Button("Add Folders…", systemImage: "plus") { state.isAdding = true }
+            Button("Add Folders…", systemImage: "plus") { state.addFolders() }
                 .keyboardShortcut("o")
+                .disabled(state.hasSheet)
             Button("Books in the Library…", systemImage: "books.vertical") {
                 state.showWindow()
                 state.isShowingLibrary = true
             }
-            .disabled(state.library.name == nil)
+            .disabled(state.library.name == nil || state.hasSheet)
             Button("Look in the Library Again", systemImage: "arrow.clockwise") {
                 state.library.look()
             }
             .disabled(state.library.name == nil || state.library.isLooking)
             Divider()
             Button("Organize Library…", systemImage: "folder.badge.gearshape") {
+                state.showWindow()
                 state.isChoosingLibrary = true
             }
+            .disabled(state.hasSheet)
         }
         CommandGroup(after: .textEditing) {
             Button("Find a Book", systemImage: "magnifyingglass") {
-                state.showWindow()
-                state.columns = .all
-                state.isSearchingList = true
+                state.findBook()
             }
             .keyboardShortcut("f")
-            .disabled(queue.items.isEmpty)
+            .disabled(queue.items.isEmpty || state.hasSheet)
         }
         CommandMenu("Book") {
-            Button("Process Ready Books", systemImage: "checklist") { queue.convertReady() }
-                .keyboardShortcut(.return)
-                .disabled(queue.convertible.isEmpty)
+            Button("Process Ready Books", systemImage: "checklist") {
+                state.process(queue.convertible)
+            }
+            .keyboardShortcut(.return)
+            .disabled(queue.convertible.isEmpty || state.hasSheet)
             Button("Stop", systemImage: "stop.fill") { Task { await queue.stop() } }
                 .keyboardShortcut(".")
-                .disabled(!queue.isConverting)
+                .disabled(!queue.isConverting || state.hasSheet)
             Button("Retry Failed Books", systemImage: "arrow.clockwise") { queue.retryFailed() }
-                .disabled(queue.failed.isEmpty)
+                .disabled(queue.failed.isEmpty || state.hasSheet)
             Divider()
             BookCommands(state: state, books: queue.selectedItems, hasShortcuts: true)
-            Button("Remove Finished Books", systemImage: "checkmark.circle") {
+            Button("Remove Finished Books", systemImage: "minus.circle") {
                 queue.removeDone(state.undo)
             }
-            .disabled(queue.items(in: .done).isEmpty)
+            .disabled(queue.found(in: .done).isEmpty || state.hasSheet)
         }
         CommandMenu("Chapters") {
             let chapters = state.selectedChapters
             let item = state.item
+            let canEdit = item?.isEditable == true && !state.hasSheet
             Button(
                 state.listener.isPlaying ? "Stop" : "Play",
                 systemImage: state.listener.isPlaying ? "stop.fill" : "play.fill"
             ) { state.playSelectedChapter() }
             .keyboardShortcut("p", modifiers: [.command, .option])
-            .disabled(!state.canPlayOrStop)
+            .disabled(!state.canPlayOrStop || state.hasSheet)
             Divider()
             Button("Rename", systemImage: "pencil") {
                 state.renamed = item?.plan?.chapters.first { chapters.contains($0.id) }?.id
             }
-            .disabled(chapters.isEmpty || item?.isEditable != true)
+            .disabled(chapters.isEmpty || !canEdit)
             let includes = item?.includesAny(of: chapters) == false
             Button(
                 includes ? "Include" : "Exclude",
@@ -79,20 +83,20 @@ struct AppCommands: Commands {
                 state.toggleSelectedChapters()
             }
             .keyboardShortcut("e", modifiers: [.command, .shift])
-            .disabled(chapters.isEmpty || item?.isEditable != true)
+            .disabled(chapters.isEmpty || !canEdit)
             Button("Move Up", systemImage: "arrow.up") {
                 item?.moveChapters(chapters, up: true, state.undo)
             }
             .keyboardShortcut(.upArrow, modifiers: [.command, .option])
-            .disabled(item?.canMoveChapters(chapters, up: true) != true)
+            .disabled(item?.canMoveChapters(chapters, up: true) != true || state.hasSheet)
             Button("Move Down", systemImage: "arrow.down") {
                 item?.moveChapters(chapters, up: false, state.undo)
             }
             .keyboardShortcut(.downArrow, modifiers: [.command, .option])
-            .disabled(item?.canMoveChapters(chapters, up: false) != true)
+            .disabled(item?.canMoveChapters(chapters, up: false) != true || state.hasSheet)
             Divider()
             Menu("Chapters From", systemImage: "list.bullet") { ChapterSourceItems(state: state) }
-                .disabled(item?.plan == nil)
+                .disabled(item?.plan == nil || state.hasSheet)
         }
         CommandGroup(replacing: .help) {
             Link(destination: Links.guide) { Label("User Guide", systemImage: "book") }

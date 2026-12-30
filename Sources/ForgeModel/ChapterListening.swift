@@ -19,6 +19,7 @@ public final class ChapterListening {
         /// Not in this language, or not on this Mac.
         case unavailable
         case failed(String)
+        case notDownloaded(String)
     }
 
     /// A chapter with the name it has and the one that was heard.
@@ -77,7 +78,11 @@ public final class ChapterListening {
         self.find = find
     }
 
-    public var chosen: [Row] { rows.filter { $0.isUsed && !Self.clean($0.heard).isEmpty } }
+    /// Without those of chapters that are not in the book any more.
+    public var chosen: [Row] {
+        let ids = Set(item.plan?.chapters.map(\.id) ?? [])
+        return rows.filter { $0.isUsed && ids.contains($0.id) && !Self.clean($0.heard).isEmpty }
+    }
 
     /// Names that the user wrote, which listening again would lose.
     public var hasCorrections: Bool { rows.contains { $0.heard != $0.offered } }
@@ -107,6 +112,13 @@ public final class ChapterListening {
         Task { await start { [self] in await listen(in: language) } }
     }
 
+    /// After a failure, which may have been for a moment.
+    public func tryAgain() {
+        if case .notDownloaded = state { return download() }
+        guard case .failed = state, let language else { return }
+        Task { await start { [self] in await listen(in: language) } }
+    }
+
     /// Only ever at the request of the user.
     public func download() {
         guard let language else { return }
@@ -122,7 +134,7 @@ public final class ChapterListening {
                         }
                     }
                 } catch {
-                    if !Task.isCancelled { state = .failed(error.localizedDescription) }
+                    if !Task.isCancelled { state = .notDownloaded(error.localizedDescription) }
                     return
                 }
                 await listen(in: language)
@@ -325,6 +337,20 @@ public final class ListeningSession: Identifiable {
     public var isGroup: Bool { books.count > 1 }
     /// In all the books.
     public var chosenCount: Int { books.reduce(0) { $0 + $1.chosen.count } }
+
+    /// Some still have names to come.
+    public var isWorking: Bool { books.contains(where: \.isWorking) }
+
+    /// How much of the work is done, by books.
+    public var fraction: Double {
+        books.reduce(0) { sum, book in
+            switch book.state {
+            case .waiting, .downloading: sum
+            case .listening(let done, let total): sum + Double(done) / Double(max(1, total))
+            default: sum + 1
+            }
+        } / Double(books.count)
+    }
 
     /// Closing would lose names that took a while to hear.
     public var hasNames: Bool { books.contains { $0.rows.contains { !$0.heard.isEmpty } } }

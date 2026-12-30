@@ -8,6 +8,8 @@ struct ChapterTable: View {
     @Bindable var state: AppState
     let item: BookItem
     @FocusState private var focused: PlannedChapter.ID?
+    /// The title before it was edited, for Esc.
+    @State private var before: String?
     /// The file and then the start are hidden when there is little room, instead of having
     /// to scroll sideways.
     /// They start hidden: a table that begins too wide does not get narrower.
@@ -38,6 +40,8 @@ struct ChapterTable: View {
                 return Row(id: id, line: line)
             }
         }
+
+        func id(of chapter: PlannedChapter.ID) -> Int? { ids[chapter] }
     }
 
     @State private var rows = Rows()
@@ -50,7 +54,34 @@ struct ChapterTable: View {
                 focused = nil
                 proxy.scrollTo(0, anchor: .top)
             }
+            .onChange(of: state.renamed) {
+                guard let id = state.renamed else { return }
+                // A row that is out of sight may not exist yet, and could not have the focus.
+                proxy.scrollTo(rows.id(of: id))
+                focused = id
+                state.renamed = nil
+            }
+            .onChange(of: Order(book: item.id, chapters: item.plan?.chapters.map(\.id) ?? [])) {
+                follow($0, $1, proxy)
+            }
         }
+    }
+
+    private struct Order: Equatable {
+        let book: BookItem.ID
+        let chapters: [PlannedChapter.ID]
+    }
+
+    /// What is selected has to exist, and to be in sight wherever it goes.
+    private func follow(_ old: Order, _ new: Order, _ proxy: ScrollViewProxy) {
+        let selected = state.selectedChapters.intersection(new.chapters)
+        if selected != state.selectedChapters { state.selectedChapters = selected }
+        guard old.book == new.book, Set(old.chapters) == Set(new.chapters),
+            let index = new.chapters.firstIndex(where: selected.contains)
+        else { return }
+        proxy.scrollTo(rows.id(of: new.chapters[index]))
+        guard let title = item.plan?.chapters[index].title else { return }
+        Spoken.say(String(localized: "“\(title)” is now in place \(index + 1)"))
     }
 
     @ViewBuilder private var table: some View {
@@ -68,7 +99,7 @@ struct ChapterTable: View {
                     .disabled(!item.isEditable)
                     .help(line.chapter.isIncluded ? "In the book" : "Left out of the book")
             }
-            .width(18)
+            .width(22)
             .customizationID("included")
             .disabledCustomizationBehavior([.reorder, .visibility])
             TableColumn("No.") { row in
@@ -80,7 +111,7 @@ struct ChapterTable: View {
             TableColumn(Text("").accessibilityLabel("Play")) { row in
                 PlayButton(state: state, item: item, line: row.line)
             }
-            .width(18)
+            .width(22)
             TableColumn("Chapter") { row in
                 let line = row.line
                 HStack(spacing: 6) {
@@ -98,6 +129,12 @@ struct ChapterTable: View {
                                 .textFieldStyle(.plain)
                                 .focused($focused, equals: line.id)
                                 .onSubmit { focusNext(after: line.id, lines) }
+                                .onExitCommand {
+                                    if let before, before != line.chapter.title {
+                                        item.renameChapter(line.id, before, state.undo)
+                                    }
+                                    focused = nil
+                                }
                         } else {
                             Text(line.chapter.title).lineLimit(1)
                         }
@@ -132,8 +169,11 @@ struct ChapterTable: View {
             .alignment(.trailing)
         } rows: {
             ForEach(rows) { row in
-                TableRow(row)
-                    .draggable(DraggedChapter(id: row.line.id))
+                if item.isEditable {
+                    TableRow(row).draggable(DraggedChapter(id: row.line.id))
+                } else {
+                    TableRow(row)
+                }
             }
             .dropDestination(for: DraggedChapter.self) { offset, dropped in
                 item.moveChapters(Set(dropped.map(\.id)), to: offset, state.undo)
@@ -152,7 +192,9 @@ struct ChapterTable: View {
             columns[visibility: "included"] = $1 ? .hidden : .visible
         }
         .onCopyCommand {
-            [NSItemProvider(object: item.chapterText(state.selectedChapters) as NSString)]
+            // Without anything to copy, what was there stays.
+            let text = item.chapterText(state.selectedChapters)
+            return text.isEmpty ? [] : [NSItemProvider(object: text as NSString)]
         }
         .contextMenu(forSelectionType: Row.ID.self) { menu(ids($0, rows), lines) }
         .onKeyPress(.space) {
@@ -167,11 +209,9 @@ struct ChapterTable: View {
             focused = first.id
             return .handled
         }
-        .onChange(of: focused) { item.endEditing() }
-        .onChange(of: state.renamed) {
-            guard let id = state.renamed else { return }
-            focused = id
-            state.renamed = nil
+        .onChange(of: focused) {
+            item.endEditing()
+            before = lines.first { $0.id == focused }?.chapter.title
         }
         .accessibilityLabel("Chapters")
     }
@@ -189,7 +229,11 @@ struct ChapterTable: View {
     private func title(_ line: BookItem.Line) -> Binding<String> {
         Binding(
             get: { line.chapter.title },
-            set: { if $0 != line.chapter.title { item.renameChapter(line.id, $0, state.undo) } })
+            set: {
+                // Never what was being typed in another one.
+                guard $0 != line.chapter.title, focused == nil || focused == line.id else { return }
+                item.renameChapter(line.id, $0, state.undo)
+            })
     }
 
     private func isIncluded(_ line: BookItem.Line) -> Binding<Bool> {
@@ -207,14 +251,19 @@ struct ChapterTable: View {
         _ ids: Set<PlannedChapter.ID>, _ lines: [BookItem.Line]
     ) -> some View {
         if !ids.isEmpty {
-            Button(
-                state.listener.isPlaying ? "Stop" : "Play",
-                systemImage: state.listener.isPlaying ? "stop.fill" : "play.fill"
-            ) {
-                state.listener.playOrStop(lines.first { ids.contains($0.id) }?.id, in: item)
+            if state.listener.isPlaying || item.canPlay(ids) {
+                Button(
+                    state.listener.isPlaying ? "Stop" : "Play",
+                    systemImage: state.listener.isPlaying ? "stop.fill" : "play.fill"
+                ) {
+                    state.listener.playOrStop(lines.first { ids.contains($0.id) }?.id, in: item)
+                }
+                Divider()
             }
-            Divider()
-            Button("Copy", systemImage: "doc.on.doc") { Pasteboard.copy(item.chapterText(ids)) }
+            let text = item.chapterText(ids)
+            if !text.isEmpty {
+                Button("Copy", systemImage: "doc.on.doc") { Pasteboard.copy(text) }
+            }
             if item.isEditable {
                 Button("Rename", systemImage: "pencil") {
                     focused = lines.first { ids.contains($0.id) }?.id

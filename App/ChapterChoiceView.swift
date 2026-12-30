@@ -16,7 +16,7 @@ struct ChapterChoiceView: View {
             case .failed:
                 Text("The chapters could not be loaded.").foregroundStyle(.secondary)
             case .missing:
-                Text("The catalogue has no chapters for this one.").foregroundStyle(.secondary)
+                Text("The catalog has no chapters for this one.").foregroundStyle(.secondary)
             case .ready:
                 if let proposal = search.proposal { choice(proposal) }
             }

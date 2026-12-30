@@ -7,7 +7,13 @@ import UniformTypeIdentifiers
 struct InspectorView: View {
     let state: AppState
     let item: BookItem
-    @FocusState private var focused: String?
+    @FocusState private var focused: Focus?
+
+    /// With the book, so that what is typed next cannot go to another one.
+    private struct Focus: Hashable {
+        let book: BookItem.ID
+        let field: String
+    }
     @AppStorage("showsOutput") private var showsOutput = true
 
     var body: some View {
@@ -55,8 +61,6 @@ struct InspectorView: View {
             .padding(20)
         }
         .onChange(of: focused) { item.endEditing() }
-        // What is typed next must not go to another book.
-        .onChange(of: item.id) { focused = nil }
     }
 
     /// To read and copy while it cannot be edited, and then only what there is.
@@ -69,7 +73,7 @@ struct InspectorView: View {
                 TextField(name, text: binding(tag), prompt: prompt.map { Text($0) } ?? Text(verbatim: ""))
                     .labelsHidden()
                     .textFieldStyle(.roundedBorder)
-                    .focused($focused, equals: "\(tag)")
+                    .focused($focused, equals: Focus(book: item.id, field: "\(tag)"))
                     .help(item.plan?.tags[keyPath: tag] ?? "")
             }
         } else {
@@ -87,7 +91,7 @@ struct InspectorView: View {
                 .labelsHidden()
                 .textFieldStyle(.roundedBorder)
                 .lineLimit(3...6)
-                .focused($focused, equals: "description")
+                .focused($focused, equals: Focus(book: item.id, field: "description"))
             }
         } else {
             reading("Description", \.description)
@@ -113,7 +117,10 @@ struct InspectorView: View {
         Binding(
             get: { item.plan?.tags[keyPath: tag] ?? "" },
             set: {
-                if $0 != item.plan?.tags[keyPath: tag] ?? "" { item.setTag(tag, $0, state.undo) }
+                guard $0 != item.plan?.tags[keyPath: tag] ?? "",
+                    focused == nil || focused?.book == item.id
+                else { return }
+                item.setTag(tag, $0, state.undo)
             })
     }
 }
@@ -162,13 +169,28 @@ private struct CoverEditor: View {
                         RoundedRectangle(cornerRadius: 8).strokeBorder(.tint, lineWidth: 3)
                     }
                 }
-                .help("Drop or paste a JPEG or PNG image here")
+                .help(item.isEditable ? Text("Drop or paste an image here") : Text("Cover"))
                 .contextMenu {
+                    if let cover = item.plan?.cover {
+                        Button("Copy Cover", systemImage: "doc.on.doc") { Pasteboard.copy(cover) }
+                    }
                     if item.isEditable {
                         Button("Paste Cover", systemImage: "photo") { state.pasteCover(into: item) }
+                        if item.plan?.cover != nil {
+                            Button("Remove Cover", systemImage: "trash") {
+                                item.removeCover(state.undo)
+                            }
+                        }
                     }
                 }
-                .focusable(item.isEditable)
+                .focusable(item.isEditable || item.plan?.cover != nil)
+                .onCopyCommand {
+                    item.plan?.cover.flatMap { NSImage(data: $0.data) }
+                        .map { [NSItemProvider(object: $0)] } ?? []
+                }
+                .onDeleteCommand {
+                    if item.isEditable, item.plan?.cover != nil { item.removeCover(state.undo) }
+                }
                 .onPasteCommand(of: [.image, .fileURL]) { _ in state.pasteCover(into: item) }
             if let size = item.plan?.cover?.pixels {
                 VStack(spacing: 2) {
@@ -185,7 +207,8 @@ private struct CoverEditor: View {
                         Button(
                             item.plan?.cover == nil ? "Choose…" : "Change…", systemImage: "photo"
                         ) { isChoosing = true }
-                        .accessibilityLabel("Choose Cover…")
+                        .accessibilityLabel(
+                            item.plan?.cover == nil ? "Choose Cover…" : "Change Cover…")
                         if item.plan?.cover != nil {
                             Button("Remove", systemImage: "trash") { item.removeCover(state.undo) }
                                 .accessibilityLabel("Remove Cover")
@@ -206,6 +229,8 @@ private struct CoverEditor: View {
                     )
                     .popover(isPresented: $isImproving, arrowEdge: .leading) {
                         BetterCover(state: state, item: item)
+                            .onAppear { state.improving = item }
+                            .onDisappear { state.improving = nil }
                     }
                 }
                 .buttonSizing(.flexible)
@@ -214,12 +239,15 @@ private struct CoverEditor: View {
         .labelStyle(.button)
         .frame(maxWidth: .infinity)
         .contentShape(.rect)
-        .dropDestination(for: URL.self) { urls, _ in
-            guard let url = urls.first, item.isEditable else { return false }
-            use(url)
+        .dropDestination(for: DroppedImage.self) { images, _ in
+            guard let image = images.first, item.isEditable else { return false }
+            switch image {
+            case .file(let url): use(url)
+            case .data(let data): use(data)
+            }
             return true
         } isTargeted: {
-            isTargeted = $0
+            isTargeted = $0 && item.isEditable
         }
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.jpeg, .png]) {
             if case .success(let url) = $0 { use(url) }
@@ -231,6 +259,23 @@ private struct CoverEditor: View {
     }
 
     private func use(_ url: URL) { state.isCoverRejected = !item.setCover(from: url, state.undo) }
+
+    private func use(_ data: Data) {
+        state.isCoverRejected =
+            !(item.setCover(data, state.undo)
+            || Pasteboard.png(data).map { item.setCover($0, state.undo) } ?? false)
+    }
+}
+
+/// From Finder or from a page of the web, which gives the picture itself.
+private nonisolated enum DroppedImage: Transferable {
+    case file(URL)
+    case data(Data)
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(importedContentType: .image) { .data($0) }
+        ProxyRepresentation(importing: { (url: URL) in .file(url) })
+    }
 }
 
 private struct OutputFields: View {

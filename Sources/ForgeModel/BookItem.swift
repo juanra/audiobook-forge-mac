@@ -101,7 +101,7 @@ public final class BookItem: Identifiable {
         case details, cover, fileName, quality, volume, saveInPlace, replace
         case include, exclude, renameChapter, moveChapters, chapterSource, discardChapters
         case hearNames
-        case online, readAgain, remove, join, organize
+        case online, readAgain, add, remove, join, organize
     }
 
     /// The words for each action, which this module does not have.
@@ -1029,6 +1029,8 @@ public final class BookItem: Identifiable {
 
     /// False when the file is not an image that players can show.
     public func setCover(from url: URL, _ undo: UndoManager?) -> Bool {
+        // One of the web would be downloaded here, with the window frozen.
+        guard url.isFileURL else { return false }
         let hasAccess = url.startAccessingSecurityScopedResource()
         defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
         return (try? Data(contentsOf: url)).map { setCover($0, undo) } ?? false
@@ -1055,6 +1057,14 @@ public final class BookItem: Identifiable {
     // MARK: Text of the chapters
 
     /// One line for each chapter in the book, as players and `ChapterFile` read them.
+    /// Whether there is anything to hear in them.
+    public func canPlay(_ ids: Set<PlannedChapter.ID>) -> Bool {
+        guard let plan, let first = plan.chapters.first(where: { ids.contains($0.id) }) else {
+            return false
+        }
+        return !unreadableChapters(of: plan).contains { $0.id == first.id }
+    }
+
     public func chapterText(_ ids: Set<PlannedChapter.ID>? = nil) -> String {
         let starts = chapterStarts
         return (plan?.includedChapters ?? []).filter { ids?.contains($0.id) ?? true }.map {
