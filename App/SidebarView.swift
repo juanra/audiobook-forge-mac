@@ -38,6 +38,8 @@ struct SidebarView: View {
                 }
             }
         }
+        .dragContainer(for: URL.self, itemID: \.self) { $0 }
+        .dragContainerSelection(queue.selectedItems.compactMap(\.finishedOutput))
         .searchable(
             text: $queue.filter, isPresented: $state.isSearchingList, placement: .sidebar,
             prompt: "Find a Book"
@@ -137,11 +139,12 @@ private struct SidebarRow: View {
     }
 }
 
-/// A finished book can be dragged out of the list, to copy it to a player or a folder.
+/// A finished book can be dragged out of the list, with the others that are selected, to copy it
+/// to a player or a folder.
 private struct FinishedFile: ViewModifier {
     let url: URL?
 
     func body(content: Content) -> some View {
-        if let url { content.draggable(url) } else { content }
+        if let url { content.draggable(containerItemID: url) } else { content }
     }
 }
