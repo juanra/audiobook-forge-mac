@@ -18,12 +18,29 @@ struct ChapterTable: View {
         return columns
     }()
 
-    /// Known by its place, so that another book uses the rows that are already there. Making and
-    /// measuring them takes a second in one with hundreds of chapters.
     private struct Row: Identifiable {
         let id: Int
         let line: BookItem.Line
     }
+
+    /// Another book uses the rows that are already there: making and measuring them takes a second
+    /// in one with hundreds of chapters. Within a book each chapter keeps its row wherever it
+    /// goes, and with it the field where its name is being typed.
+    @MainActor private final class Rows {
+        private var book: BookItem.ID?
+        private var ids: [PlannedChapter.ID: Int] = [:]
+
+        func rows(of item: BookItem) -> [Row] {
+            if book != item.id { (book, ids) = (item.id, [:]) }
+            return item.lines.map { line in
+                let id = ids[line.id] ?? ids.count
+                ids[line.id] = id
+                return Row(id: id, line: line)
+            }
+        }
+    }
+
+    @State private var rows = Rows()
 
     private nonisolated enum Room { case all, noFile, noStart }
 
@@ -37,9 +54,10 @@ struct ChapterTable: View {
     }
 
     @ViewBuilder private var table: some View {
-        let lines = item.lines
+        let rows = rows.rows(of: item)
+        let lines = rows.map(\.line)
         Table(
-            of: Row.self, selection: selection(lines),
+            of: Row.self, selection: selection(rows),
             columnCustomization: $columns
         ) {
             TableColumn(Text(Image(systemName: "checkmark")).accessibilityLabel("Included")) {
@@ -113,7 +131,7 @@ struct ChapterTable: View {
             .width(58)
             .alignment(.trailing)
         } rows: {
-            ForEach(lines.enumerated().map { Row(id: $0, line: $1) }) { row in
+            ForEach(rows) { row in
                 TableRow(row)
                     .draggable(DraggedChapter(id: row.line.id))
             }
@@ -136,7 +154,7 @@ struct ChapterTable: View {
         .onCopyCommand {
             [NSItemProvider(object: item.chapterText(state.selectedChapters) as NSString)]
         }
-        .contextMenu(forSelectionType: Row.ID.self) { menu(ids($0, lines), lines) }
+        .contextMenu(forSelectionType: Row.ID.self) { menu(ids($0, rows), lines) }
         .onKeyPress(.space) {
             guard focused == nil, state.canPlayOrStop else { return .ignored }
             state.playSelectedChapter()
@@ -158,14 +176,14 @@ struct ChapterTable: View {
         .accessibilityLabel("Chapters")
     }
 
-    private func ids(_ rows: Set<Row.ID>, _ lines: [BookItem.Line]) -> Set<PlannedChapter.ID> {
-        Set(rows.filter(lines.indices.contains).map { lines[$0].id })
+    private func ids(_ chosen: Set<Row.ID>, _ rows: [Row]) -> Set<PlannedChapter.ID> {
+        Set(rows.filter { chosen.contains($0.id) }.map(\.line.id))
     }
 
-    private func selection(_ lines: [BookItem.Line]) -> Binding<Set<Row.ID>> {
+    private func selection(_ rows: [Row]) -> Binding<Set<Row.ID>> {
         Binding(
-            get: { Set(lines.indices.filter { state.selectedChapters.contains(lines[$0].id) }) },
-            set: { state.selectedChapters = ids($0, lines) })
+            get: { Set(rows.filter { state.selectedChapters.contains($0.line.id) }.map(\.id)) },
+            set: { state.selectedChapters = ids($0, rows) })
     }
 
     private func title(_ line: BookItem.Line) -> Binding<String> {
