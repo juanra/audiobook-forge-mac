@@ -89,13 +89,16 @@ mkdir "$feed"
 zip="$feed/Audiobook-Forge-$version.zip"
 ditto -c -k --keepParent "$app" "$zip"
 mv "$notes" "$feed/"
-"$out/derived/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_appcast" --account cc.nunez \
+tools="$out/derived/SourcePackages/artifacts/sparkle/Sparkle/bin"
+"$tools/generate_appcast" --account cc.nunez \
     --embed-release-notes --link "$repo" \
     --download-url-prefix "$repo/releases/download/v$version/" "$feed"
 # Only the latest version is in it, so any signature is the one of this zip.
 if ! grep -q 'sparkle:edSignature="' "$feed/appcast.xml"; then
-    echo "The feed is not signed." >&2
+    echo "The zip is not signed in the feed." >&2
     exit 1
 fi
+# The app refuses a feed that is not signed as a whole.
+"$tools/sign_update" --account cc.nunez --verify "$feed/appcast.xml"
 shasum -a 256 "$zip"
 echo "Upload both: $zip $feed/appcast.xml"

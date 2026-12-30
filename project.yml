@@ -40,6 +40,9 @@ targets:
         SUFeedURL: https://github.com/juanra/audiobook-forge-mac/releases/latest/download/appcast.xml
         # The public half: it only checks signatures.
         SUPublicEDKey: s77onkvO1oriyVxHg6/e6MXtDkwSjQebZHzJsN5eouY= # gitleaks:allow
+        # The feed and its notes have to be signed too, and the zip is checked before it is opened.
+        SURequireSignedFeed: true
+        SUVerifyUpdateBeforeExtraction: true
         # The sandbox does not let the app replace itself.
         SUEnableInstallerLauncherService: true
         # Lets folders and finished books be dropped on the Dock icon.

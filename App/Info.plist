@@ -72,6 +72,10 @@
 	<string>https://github.com/juanra/audiobook-forge-mac/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>s77onkvO1oriyVxHg6/e6MXtDkwSjQebZHzJsN5eouY=</string>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>

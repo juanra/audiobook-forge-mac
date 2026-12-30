@@ -69,6 +69,6 @@ For the maintainer. It uses the Apple Developer account signed in to Xcode.
    leads to it. macOS asks for the password of the keychain, to sign the feed.
 3. `gh release create v<version> <zip> <appcast.xml>`. Always with both, and never as a prerelease:
    the copies that are out read the `appcast.xml` of the latest release, and without it none finds
-   an update.
+   an update. Do not edit the `appcast.xml`: it is signed, and the app refuses it if it changes.
 4. Put the version and the SHA-256 that the script printed in `Casks/audiobook-forge.rb` of
    [homebrew-tap](https://github.com/juanra/homebrew-tap).
