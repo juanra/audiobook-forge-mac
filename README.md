@@ -44,16 +44,30 @@ brew install --cask juanra/tap/audiobook-forge
 One folder or a hundred. MP3, M4A and FLAC become M4B, several books at a time, and you get a notification
 when they are done. Close the app and the list is still there when you come back.
 
+<p align="center">
+  <img src="docs/images/discs.webp" width="100%" alt="Two discs. One book. The files of the folders CD1 and CD2 in the chapters of one audiobook">
+</p>
+
+Old books come in discs. Folders like CD1 and CD2 become one audiobook, in order, and you can join any
+other parts by hand.
+
 ## Every chapter gets its name
 
 <p align="center">
   <img src="docs/images/listen.webp" width="100%" alt="Chapter 7 has a name. Names suggested after listening to a book, next to the ones it had">
 </p>
 
-"Chapter 7" tells you nothing. The app listens to how each chapter begins and suggests its real name.
-You check the names before using them, and the audio never leaves your Mac.
+"Chapter 7" tells you nothing. The app listens to how each chapter begins and suggests its real name,
+with the speech recognition of macOS. It is AI that runs on your Mac: no account, no API key, and the
+audio never leaves it. You check the names before using them, and it can listen while you do something
+else.
 
-Have the EPUB, a playlist or a cue sheet? It can take the chapters from there too.
+<p align="center">
+  <img src="docs/images/epub.webp" width="100%" alt="Spelled like the book. Names as the app heard them, next to the same names written as in the EPUB">
+</p>
+
+Nobody can spell a name they have only heard. Put the EPUB in the folder of the book and the names are
+written as the author wrote them. A playlist or a cue sheet can give the chapters too.
 
 ## Covers and details, found for you
 
@@ -64,6 +78,13 @@ Have the EPUB, a playlist or a cue sheet? It can take the chapters from there to
 Author, narrator, series, year, description. Audiobook Forge looks them up when you add a book, or
 only when you ask. Is the cover small or blurry? Compare the ones from Audible, Apple Books and Libro.fm, with
 their sizes, and keep the best.
+
+<p align="center">
+  <img src="docs/images/details.webp" width="100%" alt="You have the last word. The details of a book now and the ones that were found, with a box to tick for each">
+</p>
+
+When you search by hand, you see what the book has next to what was found and choose what to change. The
+ASIN and the ISBN are saved in the file.
 
 Already have M4B files? Fix their details, chapters and cover without touching the audio.
 
