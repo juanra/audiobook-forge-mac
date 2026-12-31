@@ -28,6 +28,8 @@ Free, open source and made for the Mac.
 install it with Homebrew:
 
 ```bash
+brew tap juanra/tap
+brew trust --cask juanra/tap/audiobook-forge
 brew install --cask juanra/tap/audiobook-forge
 ```
 

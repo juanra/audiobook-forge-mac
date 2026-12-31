@@ -8,8 +8,12 @@ It is built for Apple silicon and Intel, but has not been tested on an Intel Mac
 ## With Homebrew
 
 ```bash
+brew tap juanra/tap
+brew trust --cask juanra/tap/audiobook-forge
 brew install --cask juanra/tap/audiobook-forge
 ```
+
+Homebrew asks you to trust any cask that is not its own, which is what the second line does.
 
 Homebrew leaves the updates to the app. To update it with Homebrew instead:
 
