@@ -33,7 +33,7 @@ brew install --cask juanra/tap/audiobook-forge
 
 <sub>macOS 26 or later. Signed and notarized by Apple. Built for Apple silicon and Intel, not tried on an Intel Mac yet.</sub>
 
-## Drop the whole shelf
+## Convert many books at once
 
 <p align="center">
   <img src="docs/images/convert.webp" width="100%" alt="Drop the whole shelf. Books being converted, waiting and finished in the same list">
@@ -55,13 +55,17 @@ Have the EPUB, a playlist or a cue sheet? It can take the chapters from there to
 
 ## Covers and details, found for you
 
+<p align="center">
+  <img src="docs/images/covers.webp" width="100%" alt="Better covers. The cover of a book next to the ones of Audible, Apple Books and Libro.fm, with their sizes">
+</p>
+
 Author, narrator, series, year, description. Audiobook Forge looks them up when you add a book, or
 only when you ask. Is the cover small or blurry? Compare the ones from Audible, Apple Books and Libro.fm, with
 their sizes, and keep the best.
 
 Already have M4B files? Fix their details, chapters and cover without touching the audio.
 
-## Filed your way
+## Names and folders
 
 <p align="center">
   <img src="docs/images/names.webp" width="100%" alt="Filed your way. The template editor, with an example of the resulting file name">
