@@ -5,7 +5,7 @@
 <h1 align="center">Audiobook Forge for Mac</h1>
 
 <p align="center">
-  <b>Turn folders of audio files into one M4B audiobook with chapters, details and cover.</b>
+  <b>Your audiobooks, one file each, with chapters, cover and everything in its place.</b>
 </p>
 
 <p align="center">
@@ -15,38 +15,77 @@
   <a href="https://github.com/sponsors/juanra"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa?logo=github-sponsors" alt="Sponsor"></a>
 </p>
 
-![The main window: books on the left, chapters in the middle, details on the right](docs/images/main-light.png)
+<p align="center">
+  <img src="docs/images/hero.webp" width="100%" alt="Loose files in. Audiobooks out. The main window of Audiobook Forge among book covers">
+</p>
 
-A native Mac app, written in Swift on Apple's own audio frameworks. It needs neither FFmpeg nor
-any other tool. It is the companion of the
-[audiobook-forge](https://github.com/juanra/audiobook-forge) command line tool.
+You have the books. They are just in forty pieces, called "Track 01", without a cover. Drop the folder
+on **Audiobook Forge** and get one audiobook that Apple Books and your favorite player understand.
 
-## Install
+Free, open source and made for the Mac.
+
+**[Download the latest version](https://github.com/juanra/audiobook-forge-mac/releases/latest)**, or
+install it with Homebrew:
 
 ```bash
 brew install --cask juanra/tap/audiobook-forge
 ```
 
-Or download the zip from the [latest release](https://github.com/juanra/audiobook-forge-mac/releases/latest),
-unzip it and move **Audiobook Forge** to Applications. The app is signed and notarized by Apple.
+<sub>macOS 26 or later. Signed and notarized by Apple. Built for Apple silicon and Intel, not tried on an Intel Mac yet.</sub>
 
-Requires macOS 26 or later.
+## Drop the whole shelf
 
-## What it does
+<p align="center">
+  <img src="docs/images/convert.webp" width="100%" alt="Drop the whole shelf. Books being converted, waiting and finished in the same list">
+</p>
 
-- **Converts** folders of MP3, M4A or FLAC files into one M4B. Audio that is already AAC is copied
-  without losing quality when it can be.
-- **Updates M4B files you already have**: new details, cover and chapters, with the same audio.
-- **Finds the details, cover and chapters online**, when you add a book or only when you ask.
-- **Names chapters by listening** to how each one begins. The audio never leaves your Mac.
-- **Takes chapters** from file names, tags, playlists, cue sheets, text files and EPUBs.
-- **Compares covers** from Audible, Apple Books and Libro.fm, with their sizes.
-- **Names the files your way**, with templates such as `{author}/{series}/{title}`.
-- **Processes many books at once**, keeps the list when you quit, and can tell you when it ends.
-- Speaks English, Spanish, French, German, Italian, Brazilian Portuguese, Japanese, Simplified
-  Chinese and Korean, in light and dark.
+One folder or a hundred. MP3, M4A and FLAC become M4B, several books at a time, and you get a notification
+when they are done. Close the app and the list is still there when you come back.
 
-![The same window in dark](docs/images/main-dark.png)
+## Every chapter gets its name
+
+<p align="center">
+  <img src="docs/images/listen.webp" width="100%" alt="Chapter 7 has a name. Names suggested after listening to a book, next to the ones it had">
+</p>
+
+"Chapter 7" tells you nothing. The app listens to how each chapter begins and suggests its real name.
+You check the names before using them, and the audio never leaves your Mac.
+
+Have the EPUB, a playlist or a cue sheet? It can take the chapters from there too.
+
+## Covers and details, found for you
+
+Author, narrator, series, year, description. Audiobook Forge looks them up when you add a book, or
+only when you ask. Is the cover small or blurry? Compare the ones from Audible, Apple Books and Libro.fm, with
+their sizes, and keep the best.
+
+Already have M4B files? Fix their details, chapters and cover without touching the audio.
+
+## Filed your way
+
+<p align="center">
+  <img src="docs/images/names.webp" width="100%" alt="Filed your way. The template editor, with an example of the resulting file name">
+</p>
+
+By author, by series, by year: write a template once and every finished book follows it. It can also
+put an existing library in order, and shows you every move before it happens.
+
+## At home on your Mac
+
+<p align="center">
+  <img src="docs/images/looks.webp" width="100%" alt="By day, and by night. The same window, half in light and half in dark">
+</p>
+
+Drag and drop, undo, keyboard shortcuts, light and dark. In English, Spanish, French, German, Italian,
+Brazilian Portuguese, Japanese, Simplified Chinese and Korean.
+
+## Where it comes from
+
+About a year ago I wrote a [command line tool](https://github.com/juanra/audiobook-forge) to tidy up
+my own audiobooks. Other people began to use it, report problems and send improvements. This app is
+the natural next step: the same work, in a window, with nothing else to install.
+
+On Linux or Windows? The command line tool is still maintained and works there.
 
 ## Start in a minute
 
@@ -90,8 +129,8 @@ Found a problem? [Open an issue](https://github.com/juanra/audiobook-forge-mac/i
 
 ## Contributing
 
-[CONTRIBUTING.md](CONTRIBUTING.md) explains how to build, test and release the app, and
-[docs/design.md](docs/design.md) why it works the way it does.
+Ideas, problems and translations are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build
+and test the app.
 
 ## License
 
