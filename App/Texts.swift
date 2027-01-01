@@ -559,7 +559,12 @@ extension ConversionQuality {
                 ? "The audio is copied as it is."
                 : "The audio already takes no more than this, so it is copied as it is."
         }
-        guard let bitRate else { return "The audio is encoded as AAC, with a similar size." }
+        guard let bitRate else {
+            let others = evensVolume ? [] : BookConverter.filesNotLikeTheRest(plan)
+            return others.isEmpty
+                ? "The audio is encoded as AAC, with a similar size."
+                : "The audio is encoded as AAC, with a similar size. It cannot be copied as it is because these files have another format: \(others.map(\.lastPathComponent).brief)"
+        }
         let size = Int64(plan.duration * Double(bitRate) / 8).formatted(.byteCount(style: .file))
         return bitRate > plan.sourceBitRate
             ? "About \(size). Larger than the source, but it does not sound better."

@@ -26176,6 +26176,58 @@
         }
       }
     },
+    "The audio is encoded as AAC, with a similar size. It cannot be copied as it is because these files have another format: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Audiodaten werden in AAC codiert, bei ähnlicher Größe. Sie können nicht unverändert kopiert werden, weil diese Dateien ein anderes Format haben: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El audio se convierte a AAC, con un tamaño parecido. No se puede copiar tal cual porque estos archivos tienen otro formato: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’audio est encodé en AAC, avec une taille similaire. Il ne peut pas être copié tel quel, car ces fichiers ont un autre format : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’audio viene codificato in AAC, con dimensioni simili. Non può essere copiato com’è perché questi file hanno un altro formato: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オーディオは同程度のサイズのAACにエンコードされます。次のファイルの形式が異なるため、そのままコピーできません：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오디오가 비슷한 크기의 AAC로 인코딩됩니다. 다음 파일의 형식이 달라 그대로 복사할 수 없습니다: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O áudio é codificado em AAC, com tamanho parecido. Não pode ser copiado como está porque estes arquivos têm outro formato: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频会编码为AAC，大小相近。无法按原样拷贝，因为以下文件的格式不同：%@"
+          }
+        }
+      }
+    },
     "The beginning of each chapter is transcribed on this Mac. The audio is not sent anywhere." : {
       "localizations" : {
         "de" : {

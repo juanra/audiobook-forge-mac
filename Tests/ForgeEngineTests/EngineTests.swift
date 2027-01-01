@@ -111,6 +111,33 @@ func expectChaptersMatchAudio(_ fixture: Fixture, count: Int) async throws {
         try await expectChaptersMatchAudio(fixture, count: 3)
     }
 
+    @Test func namesTheFilesThatKeepTheRestFromBeingCopied() async throws {
+        let fixture = try Fixture()
+        for i in 1...3 { try fixture.track("\(i).m4a", ["-b:a", "64k"]) }
+        func others() async throws -> [String] {
+            let plan = try await BookAnalyzer.analyze(folder: fixture.book)
+            let names = BookConverter.filesNotLikeTheRest(plan).map(\.lastPathComponent)
+            #expect(names.isEmpty == BookConverter.keepsAudio(plan, .original))
+            return names
+        }
+        #expect(try await others() == [])
+        try fixture.track("4.m4a", rate: 22_050)
+        try fixture.track("5.mp3")
+        #expect(try await others() == ["4.m4a", "5.mp3"])
+
+        // A file that is left out does not count.
+        var plan = try await BookAnalyzer.analyze(folder: fixture.book)
+        for i in 3...4 { plan.chapters[i].isIncluded = false }
+        #expect(BookConverter.filesNotLikeTheRest(plan) == [])
+
+        // When most of it has to be encoded, no file is to blame.
+        let mostlyMP3 = try Fixture()
+        try mostlyMP3.track("1.m4a")
+        for i in 2...4 { try mostlyMP3.track("\(i).mp3") }
+        let other = try await BookAnalyzer.analyze(folder: mostlyMP3.book)
+        #expect(BookConverter.filesNotLikeTheRest(other) == [])
+    }
+
     @Test func makesASmallerBookOnlyWhenItSavesSpace() async throws {
         let fixture = try Fixture()
         try fixture.track("1.m4a", seconds: 20, channels: 2, ["-b:a", "192k"])

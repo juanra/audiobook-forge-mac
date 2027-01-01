@@ -60,6 +60,8 @@ A book that is finished can be renamed too: change its file name and press Retur
 
 **Original** copies audio that is already AAC when it can, with no loss, and encodes the rest at a similar size. The others go from 64 kbps mono to 256 kbps stereo. A size above the source does not make it sound better.
 
+Audio is only copied when every file is AAC with the same sample rate and channels. If a few files are different, the whole book is encoded, and their names are shown under **Quality**. Leave them out or replace them to have the rest copied.
+
 **Even volume** makes every file of a book equally loud. The audio has to be encoded again, so it is off by default.
 
 ## M4B or M4A

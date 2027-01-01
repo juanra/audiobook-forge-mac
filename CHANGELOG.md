@@ -3,6 +3,7 @@
 ## 0.1.1
 
 - Fixes a likely cause of the app closing when a book opens: the middle column could keep changing its minimum height while macOS measured the window.
+- When a few files keep a book from being copied without encoding it, their names are shown under Quality.
 
 Thanks to @raygan for reporting it with two crash logs (#1).
 

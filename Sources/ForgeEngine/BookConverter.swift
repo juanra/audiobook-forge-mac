@@ -218,6 +218,27 @@ public struct BookConverter: Sendable {
         (try? runs(plan)).map { canKeepAudio($0.map(\.audio), quality) } ?? false
     }
 
+    /// The few files that keep the audio of the rest from being copied as it is. Empty if it
+    /// is copied, or if most of the book has to be encoded anyway.
+    public static func filesNotLikeTheRest(_ plan: BookPlan) -> [URL] {
+        guard let runs = try? runs(plan) else { return [] }
+        let used = Set(runs.map(\.url))
+        let files = plan.files.filter { used.contains($0.url) }
+        func copies(_ file: SourceFile) -> [Double]? {
+            guard let audio = file.audio, audio.codec == .aacLC, audio.channels <= 2 else {
+                return nil
+            }
+            return [audio.sampleRate, Double(audio.channels)]
+        }
+        let formats = files.compactMap(copies)
+        let counts = Dictionary(formats.map { ($0, 1) }, uniquingKeysWith: +)
+        // With a tie, the first format in the book.
+        guard let most = counts.values.max(), most * 2 >= files.count,
+            let usual = formats.first(where: { counts[$0] == most })
+        else { return [] }
+        return files.filter { copies($0) != usual }.map(\.url)
+    }
+
     /// Checks and moves in one step, so that a file that appeared meanwhile is safe.
     static func move(_ book: URL, to output: URL, replacingExisting: Bool) throws {
         if !replacingExisting {
