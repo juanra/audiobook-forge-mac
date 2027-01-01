@@ -26,10 +26,11 @@ struct BookView: View {
             }
         }
         // Without a minimum, the split view measures the messages at no width at all and
-        // grows taller than the window.
+        // grows taller than the window. With a minimum height that depends on what it shows, the
+        // limits of the pane change while the window is measured, and macOS can end the app.
         .frame(
-            minWidth: 380, idealWidth: 620, maxWidth: .infinity, maxHeight: .infinity,
-            alignment: .topLeading
+            minWidth: 380, idealWidth: 620, maxWidth: .infinity, minHeight: 0,
+            maxHeight: .infinity, alignment: .topLeading
         )
         .fileImporter(
             isPresented: $state.isChoosingList, allowedContentTypes: UTType.chapterFiles

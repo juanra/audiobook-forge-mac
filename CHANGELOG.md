@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Fixes a likely cause of the app closing when a book opens: the middle column could keep changing its minimum height while macOS measured the window.
+
+Thanks to @raygan for reporting it with two crash logs (#1).
+
 ## 0.1.0
 
 First release.

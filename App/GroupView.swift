@@ -40,7 +40,7 @@ struct GroupView: View {
         }
         .labelStyle(.button)
         .padding(20)
-        .frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
+        .frame(minWidth: 380, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
     }
 
     @ViewBuilder private func actions(_ books: [BookItem]) -> some View {
