@@ -57,6 +57,10 @@ other parts by hand.
   <img src="docs/images/listen.webp" width="100%" alt="Chapter 7 has a name. Names suggested after listening to a book, next to the ones it had">
 </p>
 
+<p align="center">
+  <img src="docs/images/listen.gif" width="80%" alt="The app listens to ten chapters called Chapter 1 to Chapter 10, suggests a name for each, and the names are used in the book">
+</p>
+
 "Chapter 7" tells you nothing. The app listens to how each chapter begins and suggests its real name,
 with the speech recognition of macOS. It is AI that runs on your Mac: no account, no API key, and the
 audio never leaves it. You check the names before using them, and it can listen while you do something
